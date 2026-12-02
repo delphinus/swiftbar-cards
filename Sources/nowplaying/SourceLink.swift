@@ -290,8 +290,13 @@ struct SourceLink {
             || (match.artist(right) && match.title(left, allowingSuffix: true))
     }
 
-    /// JSON のどこかにある videoRenderer (検索の結果の動画) を、出てくる順に集める。
+    /// JSON のどこかにある検索の結果の動画を、出てくる順に集める。
     /// 場所はページの作りで変わるので決め打ちしない (beatportTracks と同じ)。
+    ///
+    /// 動画の形は 2 通りある。ほとんどは videoRenderer だが、20 回に 1 回ほど lockupViewModel で
+    /// 返る (2026-12 に見た。YouTube が新しい形を試していると思われる)。lockupViewModel には
+    /// チャンネル名の欄が無いので、チャンネルのアイコンの移動先 (「/@HardcoreHighlights」) の
+    /// ハンドルで代える。ハンドルの無いチャンネル (「/channel/UC…」) は空になる。
     private static func youTubeVideos(in object: Any) -> [(id: String, title: String, channel: String)] {
         if let array = object as? [Any] {
             return array.flatMap(youTubeVideos(in:))
@@ -305,8 +310,30 @@ struct SourceLink {
             guard let id = video["videoId"] as? String else { return [] }
             return [(id, text("title"), text("ownerText"))]
         }
+        if let lockup = dictionary["lockupViewModel"] as? [String: Any] {
+            let metadata = (lockup["metadata"] as? [String: Any])?["lockupMetadataViewModel"] as? [String: Any]
+            guard lockup["contentType"] as? String == "LOCKUP_CONTENT_TYPE_VIDEO",
+                  let id = lockup["contentId"] as? String,
+                  let title = (metadata?["title"] as? [String: Any])?["content"] as? String
+            else { return [] }
+            let handle = youTubeChannelURLs(in: metadata?["metadata"] ?? [String: Any]())
+                .first { $0.hasPrefix("/@") }.map { String($0.dropFirst(2)) } ?? ""
+            return [(id, title, handle)]
+        }
         // 辞書の値の順は決まっていないので、キーの順に辿る (検索の結果の並びは配列が保つ)
         return dictionary.keys.sorted().flatMap { youTubeVideos(in: dictionary[$0]!) }
+    }
+
+    /// lockupViewModel の中にある、チャンネルのページへの移動先 (WEB_PAGE_TYPE_CHANNEL の url)
+    private static func youTubeChannelURLs(in object: Any) -> [String] {
+        if let array = object as? [Any] {
+            return array.flatMap(youTubeChannelURLs(in:))
+        }
+        guard let dictionary = object as? [String: Any] else { return [] }
+        if dictionary["webPageType"] as? String == "WEB_PAGE_TYPE_CHANNEL", let url = dictionary["url"] as? String {
+            return [url]
+        }
+        return dictionary.keys.sorted().flatMap { youTubeChannelURLs(in: dictionary[$0]!) }
     }
 
     // MARK: -
