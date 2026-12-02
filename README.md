@@ -50,6 +50,8 @@ Each plugin compiles its Swift program on first run and again whenever the sourc
 
 Clicking the card in the menu opens the page of the current track. `nowplaying` searches Apple Music, Bandcamp, SoundCloud, Beatport, Discogs and YouTube in that order by title and artist, and opens the first match (hover over the card to see which one). Each time the track changes, it sends the track name, artist and album to these services. If nothing matches, the card is not clickable.
 
+The Discogs API requires authentication for every request, so searching Discogs needs a personal access token. Create one with "Generate new token" in Discogs Settings → Developers and write only the token on a single line in `~/.config/swiftbar-cards/discogs.token` (`chmod 600` is recommended). Without the file, Discogs is skipped.
+
 `weather` finds your location through Location Services. The first time, macOS asks whether an app named `swiftbar-cards` may use your location (see [Configuration](#configuration)).
 
 ## Language

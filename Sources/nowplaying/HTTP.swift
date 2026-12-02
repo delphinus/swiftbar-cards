@@ -22,9 +22,12 @@ enum HTTP {
         return URLSession(configuration: configuration)
     }()
 
-    /// `url` を取る。取れなければ (応答が 200 でなければ) 理由を記録して `Failure` を投げる
-    static func get(_ url: URL) async throws -> Data {
-        try await send(URLRequest(url: url))
+    /// `url` を取る。取れなければ (応答が 200 でなければ) 理由を記録して `Failure` を投げる。
+    /// `headers` は要求に足すヘッダ (認証など)
+    static func get(_ url: URL, headers: [String: String] = [:]) async throws -> Data {
+        var request = URLRequest(url: url)
+        for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+        return try await send(request)
     }
 
     /// `body` を JSON にして `url` へ POST し、応答の中身を返す。失敗は `get` と同じ
