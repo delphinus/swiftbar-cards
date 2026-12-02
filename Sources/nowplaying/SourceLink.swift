@@ -5,7 +5,7 @@ import Shared
 
 /// 再生中の曲のソース (曲のページ) を探す。カードをクリックすると開く。
 ///
-/// Apple Music → Bandcamp → SoundCloud → Beatport → Discogs の順に探し、最初に見つかったものを使う。
+/// Apple Music → Bandcamp → SoundCloud → Beatport → Discogs → YouTube の順に探し、最初に見つかったものを使う。
 /// どれも API キーは要らない。
 /// - Apple Music: iTunes Search API (StoreSearch)
 /// - Bandcamp: 検索の欄の候補を出す API (autocomplete_elastic)。検索のページは JavaScript の
@@ -14,6 +14,8 @@ import Shared
 ///   リンクが 10 件ほど入っている
 /// - Beatport: 検索のページ。Next.js のページで、検索の結果が __NEXT_DATA__ の JSON に入っている
 /// - Discogs: database/search の API。認証無しでも 1 分に 25 回まで使える
+/// - YouTube: 検索のページ。検索の結果が ytInitialData の JSON に入っている。誰かが上げた
+///   動画しか無い曲 (配信されていない UK Hardcore の曲など) はここでしか見つからない
 ///
 /// 違う曲のページを開くよりは、どこにも飛ばないほうがよいので、曲名とアーティストが
 /// 一致するものだけを選ぶ (SourceMatch)。
@@ -24,6 +26,7 @@ struct SourceLink {
         case soundCloud = "SoundCloud"
         case beatport = "Beatport"
         case discogs = "Discogs"
+        case youTube = "YouTube"
     }
 
     let source: Source
@@ -58,6 +61,7 @@ struct SourceLink {
         case .soundCloud: return try await soundCloud(track)
         case .beatport: return try await beatport(track)
         case .discogs: return try await discogs(track)
+        case .youTube: return try await youTube(track)
         }
     }
 
@@ -242,6 +246,67 @@ struct SourceLink {
             }
         }
         return nil
+    }
+
+    // MARK: - YouTube
+
+    /// 検索のページの ytInitialData にある動画。動画の名前は「アーティスト - 曲名」と書かれる
+    /// ことが多いが、「曲名 - アーティスト」の順に書かれることもある (「Praise You - Gammer」)。
+    /// どちらの順でも、曲名とアーティストが一致すれば選ぶ。「 - 」が無ければ、チャンネル名を
+    /// アーティストとみなす (自動で作られる「アーティスト - Topic」のチャンネルの動画は、
+    /// 動画の名前が曲名だけになっている)。
+    ///
+    /// 検索の語は「アーティスト 曲名」で探し、見つからなければ「曲名 アーティスト」で探し直す。
+    private static func youTube(_ track: Track) async throws -> URL? {
+        let match = SourceMatch(track)
+        for query in ["\(track.artist) \(track.name)", "\(track.name) \(track.artist)"] {
+            guard let url = HTTP.url("https://www.youtube.com/results", ["search_query": query]) else { continue }
+            let html = String(decoding: try await HTTP.get(url), as: UTF8.self)
+            guard let start = html.range(of: "var ytInitialData = "),
+                  let end = html.range(of: ";</script>", range: start.upperBound..<html.endIndex),
+                  let root = try? JSONSerialization.jsonObject(with: Data(html[start.upperBound..<end.lowerBound].utf8))
+            else { continue }
+            for video in youTubeVideos(in: root) where youTube(video, matches: match) {
+                return URL(string: "https://www.youtube.com/watch?v=\(video.id)")
+            }
+        }
+        return nil
+    }
+
+    /// 動画の名前とチャンネル名が、再生中の曲のものか
+    private static func youTube(_ video: (id: String, title: String, channel: String), matches match: SourceMatch) -> Bool {
+        // [Free Download] や (Official Video) のような飾りを外す
+        let title = video.title
+            .replacing(#/\[[^\]]*\]|\*[^*]*\*/#, with: "")
+            .replacing(#/\(\s*official[^)]*\)/#.ignoresCase(), with: "")
+            .trimmingCharacters(in: .whitespaces)
+        guard let dash = title.range(of: " - ") else {
+            let channel = video.channel.replacing(#/\s+-\s+Topic$/#, with: "")
+            return match.title(title, allowingSuffix: true) && match.artist(channel)
+        }
+        let left = String(title[..<dash.lowerBound])
+        let right = String(title[dash.upperBound...])
+        return (match.artist(left) && match.title(right, allowingSuffix: true))
+            || (match.artist(right) && match.title(left, allowingSuffix: true))
+    }
+
+    /// JSON のどこかにある videoRenderer (検索の結果の動画) を、出てくる順に集める。
+    /// 場所はページの作りで変わるので決め打ちしない (beatportTracks と同じ)。
+    private static func youTubeVideos(in object: Any) -> [(id: String, title: String, channel: String)] {
+        if let array = object as? [Any] {
+            return array.flatMap(youTubeVideos(in:))
+        }
+        guard let dictionary = object as? [String: Any] else { return [] }
+        if let video = dictionary["videoRenderer"] as? [String: Any] {
+            func text(_ key: String) -> String {
+                ((video[key] as? [String: Any])?["runs"] as? [[String: Any]] ?? [])
+                    .compactMap { $0["text"] as? String }.joined()
+            }
+            guard let id = video["videoId"] as? String else { return [] }
+            return [(id, text("title"), text("ownerText"))]
+        }
+        // 辞書の値の順は決まっていないので、キーの順に辿る (検索の結果の並びは配列が保つ)
+        return dictionary.keys.sorted().flatMap { youTubeVideos(in: dictionary[$0]!) }
     }
 
     // MARK: -
