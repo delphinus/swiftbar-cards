@@ -6,14 +6,15 @@ import Shared
 /// 再生中の曲のソース (曲のページ) を探す。カードをクリックすると開く。
 ///
 /// Apple Music → Bandcamp → SoundCloud → Beatport → Discogs → YouTube の順に探し、最初に見つかったものを使う。
-/// どれも API キーは要らない。
+/// Discogs のほかは API キーが要らない。
 /// - Apple Music: iTunes Search API (StoreSearch)
 /// - Bandcamp: 検索の欄の候補を出す API (autocomplete_elastic)。検索のページは JavaScript の
 ///   チャレンジを挟むので読めない
 /// - SoundCloud: 検索のページ。JavaScript を切ったとき用の <noscript> に、曲名と曲のページへの
 ///   リンクが 10 件ほど入っている
 /// - Beatport: 検索のページ。Next.js のページで、検索の結果が __NEXT_DATA__ の JSON に入っている
-/// - Discogs: database/search の API。認証無しでも 1 分に 25 回まで使える
+/// - Discogs: database/search の API。2026 年からはすべての要求に認証が要るので、
+///   個人のアクセストークン (DiscogsToken) が無ければ飛ばす
 /// - YouTube: 検索のページ。検索の結果が ytInitialData の JSON に入っている。誰かが上げた
 ///   動画しか無い曲 (配信されていない UK Hardcore の曲など) はここでしか見つからない
 ///
@@ -219,6 +220,8 @@ struct SourceLink {
     /// 入っているものを選ぶ。無ければ master (それらをまとめたページ) を、それも無ければ
     /// 最初に返ったものを選ぶ。
     private static func discogs(_ track: Track) async throws -> URL? {
+        guard let token = DiscogsToken.read() else { return nil }
+        let headers = ["Authorization": "Discogs token=\(token)"]
         let base = SourceMatch.withoutBrackets(track.name)
         var names = [track.name]
         if !base.isEmpty, base != track.name { names.append(base) }
@@ -234,7 +237,7 @@ struct SourceLink {
                 guard let url = HTTP.url("https://api.discogs.com/database/search",
                                          ["artist": artist, "track": name, "per_page": "10"])
                 else { continue }
-                let data = try await HTTP.get(url)
+                let data = try await HTTP.get(url, headers: headers)
                 let results = ((try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["results"] as? [[String: Any]] ?? [])
                     .filter { ["master", "release"].contains($0["type"] as? String ?? "") }
                 let result = results.first { match.mixName($0["title"] as? String ?? "") }
@@ -349,6 +352,25 @@ struct SourceLink {
             result = result.replacingOccurrences(of: entity, with: character)
         }
         return result
+    }
+}
+
+/// Discogs の個人のアクセストークン。~/.config/swiftbar-cards/discogs.token に、トークンだけを
+/// 1 行で書く (Discogs の Settings → Developers の「Generate new token」で作る)。
+/// ファイルが無いか空なら nil (Discogs を飛ばす)。曲が変わるたびに読むので、置いたら
+/// 次の曲から使われる。
+enum DiscogsToken {
+    static var file: URL {
+        let environment = ProcessInfo.processInfo.environment
+        let configHome = environment["XDG_CONFIG_HOME"].flatMap { $0.isEmpty ? nil : $0 }
+            ?? (environment["HOME"] ?? NSHomeDirectory()) + "/.config"
+        return URL(fileURLWithPath: configHome).appendingPathComponent("swiftbar-cards/discogs.token")
+    }
+
+    static func read() -> String? {
+        guard let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+        let token = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return token.isEmpty ? nil : token
     }
 }
 

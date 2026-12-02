@@ -50,6 +50,8 @@ SwiftBar の設定で、プラグインのフォルダをクローンした中�
 
 メニューのカードをクリックすると、再生中の曲のページを開きます。Apple Music・Bandcamp・SoundCloud・Beatport・Discogs・YouTube の順に曲名とアーティストで探し、最初に見つかったページを開きます (どこで開くかは、カードにマウスを載せると出ます)。曲が変わるたびに、曲名・アーティスト・アルバム名をこれらのサービスに送ります。どこにも見つからなければ、カードはクリックできません。
 
+Discogs の API はすべての要求に認証が要るので、Discogs で探すには個人のアクセストークンが要ります。Discogs の Settings → Developers で「Generate new token」を押して作り、トークンだけを `~/.config/swiftbar-cards/discogs.token` に 1 行で書きます (`chmod 600` しておくとよいです)。ファイルが無ければ Discogs は飛ばします。
+
 `weather` は現在地を調べるのに位置情報サービスを使います。初回は、`swiftbar-cards` というアプリに位置情報の利用を許可するかを macOS が尋ねます (詳しくは「[設定](#設定)」)。
 
 ## 言語
