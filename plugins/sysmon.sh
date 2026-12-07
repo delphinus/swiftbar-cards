@@ -1,7 +1,9 @@
 #!/bin/bash
 # <xbar.title>System Monitor</xbar.title>
 # <xbar.desc>CPU・メモリ・温度・本体のバッテリーをメニューバーに出し、上位のプロセスと Bluetooth 機器のバッテリーをメニューに出す</xbar.desc>
+# x-release-please-start-version
 # <xbar.version>v1.5.1</xbar.version>
+# x-release-please-end
 # <xbar.author>delphinus</xbar.author>
 # <xbar.author.github>delphinus</xbar.author.github>
 # <xbar.abouturl>https://github.com/delphinus/swiftbar-cards</xbar.abouturl>
