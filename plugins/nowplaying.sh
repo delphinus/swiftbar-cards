@@ -1,7 +1,9 @@
 #!/bin/bash
 # <xbar.title>Now Playing (Music.app)</xbar.title>
 # <xbar.desc>Music.app で再生中の曲をメニューバーに出す</xbar.desc>
+# x-release-please-start-version
 # <xbar.version>v1.5.1</xbar.version>
+# x-release-please-end
 # <xbar.author>delphinus</xbar.author>
 # <xbar.author.github>delphinus</xbar.author.github>
 # <xbar.abouturl>https://github.com/delphinus/swiftbar-cards</xbar.abouturl>
