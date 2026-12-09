@@ -9,6 +9,25 @@ public enum SwiftBar {
         " | image=\(image.base64) \(sizeParameters(image.size))"
     }
 
+    /// `imageLine` で書いた行の画像の左に、透明な幅 `space` を足す。`imageLine` の形で
+    /// ない行はそのまま返す。
+    public static func imageLine(_ line: String, addingLeadingSpace space: CGFloat) -> String {
+        let prefix = " | image="
+        guard space > 0, line.hasPrefix(prefix) else { return line }
+        let start = line.index(line.startIndex, offsetBy: prefix.count)
+        guard let end = line[start...].firstIndex(of: " "),
+              let data = Data(base64Encoded: String(line[start..<end])),
+              let width = parameter("width", in: line), let height = parameter("height", in: line)
+        else { return line }
+        let image = PNGImage(data: data, size: CGSize(width: width, height: height))
+        return imageLine(image.addingLeadingSpace(space))
+    }
+
+    private static func parameter(_ name: String, in line: String) -> CGFloat? {
+        guard let range = line.range(of: " \(name)=") else { return nil }
+        return Double(line[range.upperBound...].prefix { $0.isNumber }).map { CGFloat($0) }
+    }
+
     /// メニューバーの画像の行。SwiftBar は「明るい用,暗い用」の 2 枚から、メニューバーの
     /// 見た目に合うほうを選ぶ。2 枚は同じ大きさであること。
     public static func menuBarImageLine(light: PNGImage, dark: PNGImage) -> String {
