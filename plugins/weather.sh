@@ -2,7 +2,7 @@
 # <xbar.title>Weather (JMA)</xbar.title>
 # <xbar.desc>気象庁の天気予報とアメダスの観測値をメニューバーに出す</xbar.desc>
 # x-release-please-start-version
-# <xbar.version>v1.5.1</xbar.version>
+# <xbar.version>v1.5.2</xbar.version>
 # x-release-please-end
 # <xbar.author>delphinus</xbar.author>
 # <xbar.author.github>delphinus</xbar.author.github>
