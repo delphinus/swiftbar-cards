@@ -42,8 +42,10 @@ struct WeatherMenu {
         [card.menuBarLine, "---"]
             // 取り直せなかったことと警報・注意報は、カードの上に出す
             + card.notices
-            // カードの下には区切り線を引かない (カードの地の縁が境目になる)
-            + [card.cardLine]
+            // カードの下には区切り線を引かない (カードの地の縁が境目になる)。
+            // 雨雲のサブメニューがあると右に矢印の欄が足されるので、左にも足して中央に置く
+            + [radar == nil ? card.cardLine
+                : SwiftBar.imageLine(card.cardLine, addingLeadingSpace: PNGImage.submenuArrowSpace)]
             + (radar.map { $0.lines + ["---"] } ?? [])
             + hereNote()
             + locationItems()

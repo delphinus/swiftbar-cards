@@ -70,6 +70,25 @@ public struct PNGImage {
         return 0
     }
 
+    /// メニューにサブメニューの項目があるときに、カードの左に足す透明な幅。macOS は
+    /// サブメニューの矢印の欄をメニューのすべての行の右に取るので、カードの地の右が
+    /// 31pt 広くなる (macOS 26 で、メニューを開いて撮った画像で測った。地とメニューの
+    /// 縁の間が左 26pt・右 57pt だった)。左に同じだけ足してそろえる。メニューも同じ
+    /// だけ広がる。macOS 15 までは測っていないので、足さない。
+    public static var submenuArrowSpace: CGFloat {
+        if #available(macOS 26, *) { return 31 }
+        return 0
+    }
+
+    /// 左に透明な幅 `space` を足した画像
+    public func addingLeadingSpace(_ space: CGFloat) -> PNGImage {
+        guard space > 0, let image = NSImage(data: data) else { return self }
+        return Self.draw(width: size.width + space, height: size.height) { _ in
+            image.draw(in: CGRect(x: space, y: 0, width: size.width, height: size.height),
+                       from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil)
+        }
+    }
+
     /// `--render` で画像をファイルに書き出すときに使う
     public func write(to directory: URL, name: String) throws {
         try data.write(to: directory.appendingPathComponent("\(name).png"))
