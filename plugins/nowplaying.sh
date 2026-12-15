@@ -23,6 +23,13 @@
 # 求められる。メニューの操作の項目は、このスクリプトを `control <操作>` の引数で
 # 起動する (引数はそのままプログラムに渡す)。
 #
+# ファイルを持たない曲 (Apple Music など) の BPM は、Music.app の音を拾って推定する。
+# 音を拾うにはシステムオーディオ録音の許可が要り、SwiftBar から起動したプログラムには
+# それを持たせられないので、音を拾う小さな .app (../Sources/listen/) をここでビルドする。
+# アドホック署名なので、ビルドし直すと前に与えた許可が通らなくなる。そこでビルドし
+# 直したら許可の項目を消し、.app が次に音を拾うときに許可を求め直させる
+# (scripts/lib.sh の build_menubar_app と同じ)。
+#
 # 中身の区切りの「~~~」は、中身の後ろに出す (useTrailingStreamSeparator)。既定の
 # 「前に出す」方式では、SwiftBar はパイプから届いたかたまりごとに中身を書き足して
 # メニューを作り直す。カードの画像は Base64 で 200 KB ほどあり、1 回の更新が
@@ -38,6 +45,15 @@ mkdir -p "$cache"
 bin=$cache/nowplaying
 build_helper nowplaying "$bin"
 build_menubar_app
+listen=$cache/Listen.app/Contents/MacOS/listen
+before=$(stat -f %m "$listen" 2>/dev/null)
+build_app listen "$cache/Listen.app"
+after=$(stat -f %m "$listen" 2>/dev/null)
+# 初めてビルドしたときも消す (試しにビルドした .app などの項目が残っていると、許可を
+# 求め直されない)
+if [[ -n $after && $before != "$after" ]]; then
+	tccutil reset AudioCapture dev.delphinus.swiftbar-cards.listen >/dev/null 2>&1
+fi
 if [[ ! -x $bin ]]; then
 	echo " | sfimage=play.circle"
 	echo "---"

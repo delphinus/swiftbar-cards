@@ -14,5 +14,6 @@ let package = Package(
         // .app の形でビルドする (scripts/lib.sh の build_app)。Shared は使わない
         .executableTarget(name: "locate", exclude: ["Info.plist", "en.lproj", "ja.lproj"]),
         .executableTarget(name: "menubar", exclude: ["Info.plist"]),
+        .executableTarget(name: "listen", exclude: ["Info.plist", "en.lproj", "ja.lproj"]),
     ]
 )
