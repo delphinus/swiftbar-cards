@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/delphinus/swiftbar-cards/compare/v1.7.0...v1.8.0) (2026-12-15)
+
+
+### Features
+
+* **nowplaying:** 再生中の曲の BPM を推定してカードに出す ([#56](https://github.com/delphinus/swiftbar-cards/issues/56)) ([8085afd](https://github.com/delphinus/swiftbar-cards/commit/8085afdcefefee999035f61415ad56ca86566014))
+
 ## [1.7.0](https://github.com/delphinus/swiftbar-cards/compare/v1.6.0...v1.7.0) (2026-12-15)
 
 
