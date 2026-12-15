@@ -1,0 +1,1 @@
+"NSAudioCaptureUsageDescription" = "The Now Playing plugin listens to Music.app to estimate the BPM of the track. The audio is analyzed on this Mac and never sent anywhere.";

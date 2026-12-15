@@ -7,7 +7,7 @@ import Shared
 ///
 /// - 手元にファイルがある曲は、ファイルを読んで推定する (TempoEstimator)。1 曲 0.1 秒ほど。
 /// - ファイルが無い曲と、ファイルを読めなかった曲 (保護された古い AAC など) (Apple Music・iCloud ミュージックライブラリ) は、再生中の音を
-///   Music.app から拾って推定する (MusicAudioTap)。拾うのは再生中だけで、10 秒ぶん
+///   Music.app から拾って推定する (MusicListener)。拾うのは再生中だけで、10 秒ぶん
 ///   貯まったら 5 秒ごとに推定し、2 回続けて 1% 以内で揃ったら決める。2 分拾っても
 ///   揃わなければあきらめる。決まるかあきらめたら、拾うのをやめる。
 /// - 推定できなかった曲は、Music.app の BPM の欄の値があればそれを使う。欄の値は
@@ -35,7 +35,7 @@ final class TrackTempo {
     /// ファイルからは推定できなかった曲。再生中の音から推定する
     private var fileFailed: Set<String> = []
     /// 音を拾っている曲と、そのあいだの推定
-    private var tap: AnyObject?
+    private var tap: MusicListener?
     private var tapTrackID = ""
     private var lastTapEstimate: Double?
 
@@ -43,6 +43,7 @@ final class TrackTempo {
     var onUpdate: ((String) -> Void)?
 
     init() {
+        MusicListener.removeLeftovers()
         if let data = try? Data(contentsOf: Self.cacheURL),
            let saved = try? JSONDecoder().decode([String: Double].self, from: data) {
             estimates = saved
@@ -77,7 +78,7 @@ final class TrackTempo {
     }
 
     func stopTap() {
-        if #available(macOS 14.2, *) { (tap as? MusicAudioTap)?.stop() }
+        tap?.stop()
         tap = nil
         tapTrackID = ""
         lastTapEstimate = nil
@@ -112,14 +113,10 @@ final class TrackTempo {
     // MARK: - 再生中の音から
 
     private func listen(to track: Track) {
-        guard #available(macOS 14.2, *) else {
-            finish(trackID: track.id, bpm: nil)
-            return
-        }
         if tapTrackID != track.id {
             stopTap()
             guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: MusicApp.bundleID).first?.processIdentifier,
-                  let newTap = MusicAudioTap(pid: pid)
+                  let newTap = MusicListener(musicPID: pid)
             else {
                 // Music.app の起動直後など。次の 5 秒後にまた試す
                 return
@@ -128,12 +125,11 @@ final class TrackTempo {
             tapTrackID = track.id
             return
         }
-        guard let tap = tap as? MusicAudioTap else { return }
+        guard let tap else { return }
         let received = tap.receivedSeconds
         guard received >= Self.minimumSeconds else { return }
         // 直近の 30 秒で推定する。イントロに拍が無くても、拍が始まれば古い部分は抜ける
-        let samples = tap.samples.suffix(Int(30 * TempoEstimator.sampleRate))
-        let estimate = TempoEstimator.estimate(samples: Array(samples))
+        let estimate = TempoEstimator.estimate(samples: tap.samples(last: 30))
         if let bpm = estimate?.bpm, let last = lastTapEstimate, abs(bpm / last - 1) < 0.01 {
             finish(trackID: track.id, bpm: (bpm + last) / 2)
             return

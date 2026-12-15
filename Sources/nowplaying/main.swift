@@ -20,7 +20,7 @@
 // - SourceLink.swift       カードをクリックしたときに開く、曲のページを探す
 // - TrackTempo.swift       曲の BPM を推定して覚えておく
 // - TempoEstimator.swift   音から BPM を推定する
-// - MusicAudioTap.swift    Music.app が鳴らしている音を拾う
+// - MusicListener.swift    Music.app が鳴らしている音を、音を拾う .app (Sources/listen/) に拾わせる
 // - HTTP.swift             アートワークや曲のページを探すときの通信
 // - Track.swift            曲の情報
 // - NowPlayingMenu.swift   メニューの行

@@ -1,0 +1,1 @@
+"NSAudioCaptureUsageDescription" = "再生中の曲のプラグインが、曲の BPM を推定するために Music.app の音を聞きます。音はこの Mac の中で調べるだけで、どこにも送りません。";
