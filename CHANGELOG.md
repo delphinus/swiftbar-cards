@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/delphinus/swiftbar-cards/compare/v1.6.0...v1.7.0) (2026-12-15)
+
+
+### Features
+
+* 一時停止中のメニューバーをアートワークだけにし、音符のアイコンをやめる ([#54](https://github.com/delphinus/swiftbar-cards/issues/54)) ([d46b808](https://github.com/delphinus/swiftbar-cards/commit/d46b808d7998d8cd4543c6232df714d8467b67ac))
+
 ## [1.6.0](https://github.com/delphinus/swiftbar-cards/compare/v1.5.2...v1.6.0) (2026-12-15)
 
 
