@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.1](https://github.com/delphinus/swiftbar-cards/compare/v1.8.0...v1.8.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **nowplaying:** Music.app の音は小さな .app に拾わせ、録音の許可を求められるようにする ([#58](https://github.com/delphinus/swiftbar-cards/issues/58)) ([b7d4957](https://github.com/delphinus/swiftbar-cards/commit/b7d4957649e27af2dd871a89f6986b29aacb893f))
+
 ## [1.8.0](https://github.com/delphinus/swiftbar-cards/compare/v1.7.0...v1.8.0) (2026-12-15)
 
 
