@@ -5,9 +5,9 @@ import Shared
 
 /// SwiftBar に渡すメニューの行を組み立てる。
 ///
-/// 再生中のメニューバー: 角を丸めたアートワークと曲名。一時停止中・停止中は音符の
-/// アイコンだけ。メニュー: アートワーク・曲名・アーティスト・アルバム・再生位置の
-/// カードと、操作の項目 (操作は画像の中ではクリックした位置を区別できないので文字の
+/// 再生中のメニューバー: 角を丸めたアートワークと曲名。一時停止中はアートワークだけ。
+/// 曲が無いときと Music が起動していないときは再生のアイコンだけ。メニュー: アートワーク・
+/// 曲名・アーティスト・アルバム・再生位置のカードと、操作の項目 (操作は画像の中ではクリックした位置を区別できないので文字の
 /// 項目にする)。
 struct NowPlayingMenu {
     let track: Track
@@ -19,13 +19,13 @@ struct NowPlayingMenu {
     func lines() -> [String] {
         reportExtraWidth()
         guard musicIsRunning else {
-            return [Self.musicNoteIcon, "---", Self.openMusic]
+            return [Self.idleIcon, "---", Self.openMusic]
         }
         var lines: [String] = []
         if track.hasTrack {
             lines += trackLines()
         } else {
-            lines += [Self.musicNoteIcon, "---"]
+            lines += [Self.idleIcon, "---"]
         }
         lines += controlLines()
         return lines
@@ -35,7 +35,8 @@ struct NowPlayingMenu {
     private let level = MenuBarDensity.level("nowplaying")
 
     /// 1 段戻したときに増える幅と、1 段縮めたときに減る幅を、縮めるかを決める側に伝える。
-    /// 曲名を出すのは再生中だけで、音符だけのときは縮めても戻しても幅は同じ
+    /// 曲名を出すのは再生中だけで、一時停止中のアートワークや再生のアイコンだけのときは
+    /// 縮めても戻しても幅は同じ
     private func reportExtraWidth() {
         guard musicIsRunning && track.hasTrack && track.isPlaying else {
             return MenuBarDensity.report(plugin: "nowplaying", level: level, wider: 0, narrower: 0)
@@ -50,14 +51,10 @@ struct NowPlayingMenu {
     /// メニューバーの画像とカード
     private func trackLines() -> [String] {
         let images = NowPlayingImages(track: track, artwork: artwork)
-        let menuBar: String
-        if track.isPlaying {
-            let title = images.menuBarTitle(level)
-            menuBar = SwiftBar.menuBarLine(title: title, image: images.menuBarArtwork(withGap: !title.isEmpty))
-        } else {
-            // 一時停止中のメニューバーは、音符のアイコンだけにする
-            menuBar = Self.musicNoteIcon
-        }
+        // 一時停止中は曲名を出さず、アートワークだけにする (最小表示と同じ形)。どの曲で
+        // 止まっているかはアートワークで分かり、曲名が消えることで止まっていることも分かる
+        let title = track.isPlaying ? images.menuBarTitle(level) : ""
+        let menuBar = SwiftBar.menuBarLine(title: title, image: images.menuBarArtwork(withGap: !title.isEmpty))
         var card = SwiftBar.imageLine(images.card(dark: isDarkAppearance()))
         if let sourceLink {
             // 動作を付けると、マウスを載せたときにカードが選択の色で塗られる。それでクリック
@@ -90,15 +87,20 @@ struct NowPlayingMenu {
     // メニューのアイコンは幅 15pt のもの (円で囲んだ系統など) でそろえる。SF Symbols は
     // アイコンごとに幅が違い、その差だけ文字の書き出し位置がずれる。
 
-    /// メニューバーの音符。sysmon のアイコンと同じ大きさ (13pt) で、同じ高さ (文字の
-    /// ベースラインに乗せる。MenuBarLayout) に描き、テンプレート画像として渡す。色は
-    /// メニューバーの地に合わせて描かれる。
+    /// 曲が無いときと Music が起動していないときのメニューバーのアイコン。sysmon の
+    /// アイコンと同じ大きさ (13pt) で、同じ高さ (文字のベースラインに乗せる。
+    /// MenuBarLayout) に描き、テンプレート画像として渡す。色はメニューバーの地に合わせて
+    /// 描かれる。
+    ///
+    /// 以前は音符 (music.note) だったが、枠の無い細い記号で、枠で囲んだ線画の sysmon の
+    /// アイコン (cpu・memorychip) と並ぶと浮いて見え、何の状態かも読めなかった。円で
+    /// 囲んだ再生のアイコンにして系統をそろえる。
     ///
     /// SwiftBar の sfimage で渡すと、メニューバーの真ん中に置かれ、v1.1.3 で文字の高さに
     /// そろえた sysmon や weather のアイコンより 1pt ほど下に出た。
-    private static let musicNoteIcon: String = {
-        guard let icon = NSImage.symbol("music.note", pointSize: MenuBarLayout.iconPointSize, color: .black)
-        else { return " | sfimage=music.note" }
+    private static let idleIcon: String = {
+        guard let icon = NSImage.symbol("play.circle", pointSize: MenuBarLayout.iconPointSize, color: .black)
+        else { return " | sfimage=play.circle" }
         let image = PNGImage.draw(width: ceil(icon.size.width), height: MenuBarLayout.height) { _ in
             icon.drawUpright(in: MenuBarLayout.iconRect(icon, x: 0))
         }
