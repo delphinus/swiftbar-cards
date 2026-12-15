@@ -31,15 +31,20 @@ struct NowPlayingMenu {
         return lines
     }
 
-    /// 縮めるか (MenuBarDensity)。1 回のメニューの中ではそろえる
-    private let compact = MenuBarDensity.isCompact("nowplaying")
+    /// どれだけ縮めるか (MenuBarDensity)。1 回のメニューの中ではそろえる
+    private let level = MenuBarDensity.level("nowplaying")
 
-    /// 戻したときに増える幅を、縮めるかを決める側に伝える。曲名を出すのは再生中だけで、
-    /// 音符だけのときは縮めても戻しても幅は同じ
+    /// 1 段戻したときに増える幅と、1 段縮めたときに減る幅を、縮めるかを決める側に伝える。
+    /// 曲名を出すのは再生中だけで、音符だけのときは縮めても戻しても幅は同じ
     private func reportExtraWidth() {
-        let showsTitle = musicIsRunning && track.hasTrack && track.isPlaying
-        let extra = showsTitle ? NowPlayingImages(track: track, artwork: nil).menuBarTitleExtraWidth() : 0
-        MenuBarDensity.report(plugin: "nowplaying", compact: compact, extraWidth: extra)
+        guard musicIsRunning && track.hasTrack && track.isPlaying else {
+            return MenuBarDensity.report(plugin: "nowplaying", level: level, wider: 0, narrower: 0)
+        }
+        let images = NowPlayingImages(track: track, artwork: nil)
+        let width = images.menuBarWidth(level)
+        MenuBarDensity.report(plugin: "nowplaying", level: level,
+                              wider: level.wider.map { images.menuBarWidth($0) - width } ?? 0,
+                              narrower: level.narrower.map { width - images.menuBarWidth($0) } ?? 0)
     }
 
     /// メニューバーの画像とカード
@@ -47,7 +52,8 @@ struct NowPlayingMenu {
         let images = NowPlayingImages(track: track, artwork: artwork)
         let menuBar: String
         if track.isPlaying {
-            menuBar = SwiftBar.menuBarLine(title: images.menuBarTitle(compact: compact), image: images.menuBarArtwork())
+            let title = images.menuBarTitle(level)
+            menuBar = SwiftBar.menuBarLine(title: title, image: images.menuBarArtwork(withGap: !title.isEmpty))
         } else {
             // 一時停止中のメニューバーは、音符のアイコンだけにする
             menuBar = Self.musicNoteIcon

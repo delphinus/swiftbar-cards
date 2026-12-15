@@ -82,13 +82,16 @@ let drawingThread = Thread {
         // いないので、囲まないと毎回描く画像や文字列が解放されずに溜まり続ける
         // (1 時間で 2 GB ほど増えていた)。
         autoreleasepool {
-            let compact = MenuBarDensity.isCompact("sysmon")
-            let menuBar = SystemMenuBar(snapshot: snapshot, compact: compact)
+            let level = MenuBarDensity.level("sysmon")
+            let menuBar = SystemMenuBar(snapshot: snapshot, level: level)
             let light = menuBar.render(dark: false)
-            // 戻したときに増える幅を、縮めるかを決める側に伝える
-            let otherWidth = SystemMenuBar(snapshot: snapshot, compact: !compact).render(dark: false).size.width
-            MenuBarDensity.report(plugin: "sysmon", compact: compact,
-                                  extraWidth: abs(light.size.width - otherWidth))
+            // 1 段戻したときに増える幅と、1 段縮めたときに減る幅を、縮めるかを決める側に伝える
+            func width(_ level: MenuBarDensity.Level?) -> CGFloat {
+                level.map { SystemMenuBar(snapshot: snapshot, level: $0).render(dark: false).size.width } ?? light.size.width
+            }
+            MenuBarDensity.report(plugin: "sysmon", level: level,
+                                  wider: width(level.wider) - light.size.width,
+                                  narrower: light.size.width - width(level.narrower))
             let card = SystemCard(snapshot: snapshot, dark: isDarkAppearance())
             SwiftBar.replaceMenu(with: [
                 SwiftBar.menuBarImageLine(light: light, dark: menuBar.render(dark: true)) + (padsMenuBarLine ? " " : ""),
