@@ -44,7 +44,7 @@ save_image() { # <出力のファイル> <行番号> <名前>
 	local b64
 	[[ -n $2 ]] || return 1
 	b64=$(sed -n "$2p" "$1" | sed -nE 's/.*image=([^ ,]+).*/\1/p')
-	[[ -n $b64 ]] && base64 -d <<<"$b64" >"$out/$3.png" 2>/dev/null && file -b "$out/$3.png" | grep -q '^PNG image'
+	[[ -n $b64 ]] && base64 -d <<<"$b64" >"$out/$3.png" 2>/dev/null && grep -q '^PNG image' <<<"$(file -b "$out/$3.png")"
 }
 # weather のカードの行番号。カードはメニューバーの次の画像だけの行 (" | image=...")。
 # 警報・注意報が出ているとその上に行が入るので、行番号は決め打ちしない
@@ -86,7 +86,7 @@ for h in nowplaying sysmon; do
 		ok_all=1
 		if SWIFTBAR_CARDS_LANG=$l "$work/$h" --render "$json" "$work/render-$h-$l"; then
 			for f in menubar-light menubar-dark card-light card-dark; do
-				if file -b "$work/render-$h-$l/$f.png" | grep -q '^PNG image'; then
+				if grep -q '^PNG image' <<<"$(file -b "$work/render-$h-$l/$f.png")"; then
 					cp "$work/render-$h-$l/$f.png" "$out/render-$h-$l-$f.png"
 				else ok_all=; fi
 			done
@@ -212,7 +212,7 @@ else
 fi
 # 地点の項目には、キャッシュにあるその地点の天気 (気温と色の指定) を添える。
 # メニューバーの行は明るい用と暗い用の 2 枚の画像で、項目は文中のアイコンで書く。
-if head -1 "$work/weather-multi.txt" | grep -qE '^ \| image=[^ ,]+,[^ ,]+ ' &&
+if grep -qE '^ \| image=[^ ,]+,[^ ,]+ ' <<<"$(head -1 "$work/weather-multi.txt")" &&
 	grep -q '^現在地（東京）   :[a-z.]*: [0-9-]*°.* | sfimage=location.circle.fill sfcolor=' "$work/weather-multi.txt"; then
 	ok "weather 地点の項目に天気を添える"
 else
@@ -245,7 +245,7 @@ if grep -q '^横浜 .*sfimage=mappin.circle.fill ' "$work/weather-multi-selected
 # 同名の観測点がある地点を選んだあと、番号に書き換えても選んだままになる
 "$repo/plugins/weather.sh" select 府中
 run_weather renumbered light "$(printf 'place=東京\nplace=44116 # 府中')"
-if grep -q '^府中 .*sfimage=mappin.circle.fill ' "$work/weather-renumbered.txt" && head -1 "$work/weather-renumbered.txt" | grep -q ' | image='; then
+if grep -q '^府中 .*sfimage=mappin.circle.fill ' "$work/weather-renumbered.txt" && grep -q ' | image=' <<<"$(head -1 "$work/weather-renumbered.txt")"; then
 	ok "weather 番号に書き換えても選んだ地点のまま"
 else ng "weather 番号に書き換えても選んだ地点のまま"; fi
 "$repo/plugins/weather.sh" select 東京
@@ -293,7 +293,7 @@ wait_until() {
 fresh_after() { # <番号> <地点>
 	local b
 	for b in $(blocks | awk -F'\t' -v u="$1" -v p="$2" '$1 > u && index($2, p " ") == 1 && $2 ~ /sfimage=mappin.circle.fill / { print $1 }'); do
-		blocks | awk -F'\t' -v b="$b" '$1 == b' | grep -q $'\t更新中…' || return 0
+		grep -q $'\t更新中…' <<<"$(blocks | awk -F'\t' -v b="$b" '$1 == b')" || return 0
 	done
 	return 1
 }
@@ -307,7 +307,7 @@ if wait_until grep -qx '~~~' "$stream" && wait_until fresh_after -1 東京; then
 else ng "weather 常駐してメニューを出す"; fi
 # 選んだ直後はキャッシュのカードと「更新中…」を出し、取り直したら差し替える
 "$repo/plugins/weather.sh" select 横浜
-if wait_until test -n "$(updating_block)" && blocks | grep $'\t横浜 ' | grep -q 'mappin.circle.fill'; then
+if wait_until test -n "$(updating_block)" && grep -q 'mappin.circle.fill' <<<"$(blocks | grep $'\t横浜 ')"; then
 	ok "weather 選んだ直後は更新中と出す"
 else ng "weather 選んだ直後は更新中と出す"; fi
 if wait_until fresh_after "$(updating_block)" 横浜; then ok "weather 取り直し終わったら更新中を消す"; else
