@@ -70,7 +70,8 @@ struct NowPlayingImages {
         let height: CGFloat = 22
         let artSize = Self.menuBarArtworkSize
         let font = NSFont.menuBarFont(ofSize: 0)
-        let title = menuBarTitle()
+        // 一時停止中は、実際のメニューバー (NowPlayingMenu) と同じくアートワークだけ
+        let title = track.isPlaying ? menuBarTitle() : ""
         let titleWidth = ceil(textWidth(title, font: font))
         // アートワークと曲名の間は、メニューバーのボタンが空ける 3pt と、アートワークの
         // 画像の右の余白を足したもの。曲名が無ければ (最小表示) アートワークだけ

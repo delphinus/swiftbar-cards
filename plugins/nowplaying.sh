@@ -39,7 +39,7 @@ bin=$cache/nowplaying
 build_helper nowplaying "$bin"
 build_menubar_app
 if [[ ! -x $bin ]]; then
-	echo " | sfimage=music.note"
+	echo " | sfimage=play.circle"
 	echo "---"
 	echo "nowplaying: コンパイルできない"
 	exit 0
