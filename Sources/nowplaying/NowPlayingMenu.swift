@@ -12,6 +12,8 @@ import Shared
 struct NowPlayingMenu {
     let track: Track
     let artwork: NSImage?
+    /// カードに出す BPM。まだ分からなければ nil
+    let bpm: Double?
     /// カードをクリックしたときに開く、曲のソース。見つかっていなければ nil
     let sourceLink: SourceLink?
     let musicIsRunning: Bool
@@ -50,7 +52,7 @@ struct NowPlayingMenu {
 
     /// メニューバーの画像とカード
     private func trackLines() -> [String] {
-        let images = NowPlayingImages(track: track, artwork: artwork)
+        let images = NowPlayingImages(track: track, artwork: artwork, bpm: bpm)
         // 一時停止中は曲名を出さず、アートワークだけにする (最小表示と同じ形)。どの曲で
         // 止まっているかはアートワークで分かり、曲名が消えることで止まっていることも分かる
         let title = track.isPlaying ? images.menuBarTitle(level) : ""

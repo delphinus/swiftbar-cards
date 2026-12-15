@@ -16,6 +16,10 @@ struct Track {
     var position: Double?
     /// 曲の長さ (秒)
     var duration: Double?
+    /// Music.app の BPM の欄の値。空なら nil
+    var bpmTag: Int?
+    /// 手元にある音のファイル。Apple Music・iCloud ミュージックライブラリの曲は nil
+    var fileURL: URL?
 
     var isPlaying: Bool { state == .playing }
     var hasTrack: Bool { !id.isEmpty }

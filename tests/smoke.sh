@@ -95,6 +95,18 @@ for h in nowplaying sysmon; do
 	done
 done
 
+echo "# nowplaying の BPM の推定 (--bpm)"
+# 指定した速さで作ったドラムの音で確かめる。±1 BPM に入れば合格
+for b in 128 140 174; do
+	swift "$repo/samples/beat.swift" "$b" "$work/beat-$b.wav"
+	got=$("$work/nowplaying" --bpm "$work/beat-$b.wav" | cut -f1)
+	if awk -v g="$got" -v b="$b" 'BEGIN { exit !(g != "" && g - b <= 1 && b - g <= 1) }'; then
+		ok "BPM $b ($got)"
+	else
+		ng "BPM $b の推定が $got"
+	fi
+done
+
 echo "# メニューバーを縮める (SWIFTBAR_CARDS_COMPACT)"
 # 外部のディスプレイが無いときに縮めた形は、縮めない形より幅が狭い。CI の仮想マシンには
 # 内蔵のディスプレイが無いので、決め打ちで両方を描いて比べる

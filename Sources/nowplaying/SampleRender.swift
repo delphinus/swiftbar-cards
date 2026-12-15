@@ -18,6 +18,7 @@ enum SampleRender {
         var album: String?
         var position: Double?
         var duration: Double?
+        var bpm: Double?
         /// 画像のパス。相対パスは JSON のファイルの場所から辿る
         var artwork: String?
     }
@@ -34,7 +35,7 @@ enum SampleRender {
             NSImage(contentsOf: URL(fileURLWithPath: path, relativeTo: URL(fileURLWithPath: jsonPath).deletingLastPathComponent()))
         }
 
-        let images = NowPlayingImages(track: track, artwork: artwork)
+        let images = NowPlayingImages(track: track, artwork: artwork, bpm: sample.bpm)
         let directory = URL(fileURLWithPath: outputDirectory, isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

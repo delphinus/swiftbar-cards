@@ -7,6 +7,8 @@ import Shared
 struct NowPlayingImages {
     let track: Track
     let artwork: NSImage?
+    /// カードの再生位置の下、真ん中に出す BPM。分からなければ出さない
+    var bpm: Double?
 
     // MARK: - メニューバー
 
@@ -90,7 +92,8 @@ struct NowPlayingImages {
 
     // MARK: - カード
 
-    /// カード: 左にアートワーク (96pt)、右に曲名 (2 行まで)・アーティスト・アルバム、下に再生位置
+    /// カード: 左にアートワーク (96pt)、右に曲名 (2 行まで)・アーティスト・アルバム、下に再生位置。
+    /// BPM が分かっていれば、再生位置の経過時間と残り時間の間に出す
     func card(dark: Bool) -> PNGImage {
         let width: CGFloat = 320
         let artSize: CGFloat = 96
@@ -154,6 +157,12 @@ struct NowPlayingImages {
         let remainingWidth = ceil(textWidth(remaining, font: font))
         drawText(remaining, in: CGRect(x: width - 2 - remainingWidth, y: top + 6, width: remainingWidth + 1, height: 14),
                  font: font, color: colors.text)
+        if let bpm {
+            let text = "\(Int(bpm.rounded())) BPM"
+            let bpmWidth = ceil(textWidth(text, font: font))
+            drawText(text, in: CGRect(x: (width - bpmWidth) / 2, y: top + 6, width: bpmWidth + 1, height: 14),
+                     font: font, color: colors.text)
+        }
     }
 
     // MARK: - アートワークと文字
