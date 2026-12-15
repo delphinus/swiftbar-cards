@@ -18,6 +18,9 @@
 // - MusicScripting.swift   Music.app の用語の宣言 (ScriptingBridge)
 // - StoreArtwork.swift     Music.app がアートワークを渡さない曲のアートワークを、ストアで探す
 // - SourceLink.swift       カードをクリックしたときに開く、曲のページを探す
+// - TrackTempo.swift       曲の BPM を推定して覚えておく
+// - TempoEstimator.swift   音から BPM を推定する
+// - MusicAudioTap.swift    Music.app が鳴らしている音を拾う
 // - HTTP.swift             アートワークや曲のページを探すときの通信
 // - Track.swift            曲の情報
 // - NowPlayingMenu.swift   メニューの行
@@ -35,6 +38,20 @@ import Shared
 let arguments = CommandLine.arguments
 if arguments.count == 4, arguments[1] == "--render" {
     SampleRender.run(jsonPath: arguments[2], outputDirectory: arguments[3])
+}
+// `--bpm <音のファイル>...` で、ファイルの BPM を推定して出す (テストと確認用)
+if arguments.count >= 3, arguments[1] == "--bpm" {
+    for path in arguments.dropFirst(2) {
+        do {
+            guard let estimate = try TempoEstimator.estimate(fileURL: URL(fileURLWithPath: path)) else {
+                exitWithError("BPM を推定できない: \(path)")
+            }
+            print(String(format: "%.1f\t%@", estimate.bpm, path))
+        } catch {
+            exitWithError("ファイルを読めない: \(path): \(error.localizedDescription)")
+        }
+    }
+    exit(0)
 }
 // メニューの操作の項目から `control <操作>` で呼ばれる。操作だけをして終わる
 if arguments.count == 3, arguments[1] == "control" {

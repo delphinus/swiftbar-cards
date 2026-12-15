@@ -35,7 +35,8 @@ import ScriptingBridge
 
 /// 曲 (track)
 @objc protocol MusicTrack {
-    /// 曲のプロパティをまとめた辞書。キーは name・artist・album・duration・persistentID など
+    /// 曲のプロパティをまとめた辞書。キーは name・artist・album・duration・persistentID・bpm など。
+    /// 手元にファイルがある曲には、ファイルの URL (location) も入る
     @objc optional var properties: [String: Any] { get }
     /// アートワークの一覧。要素は `MusicArtwork`
     @objc optional func artworks() -> SBElementArray

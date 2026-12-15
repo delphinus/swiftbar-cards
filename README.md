@@ -6,7 +6,7 @@
 
 | Plugin | Menu bar | Card |
 |---|---|---|
-| `nowplaying` | Artwork and title of the track playing in Music.app | Artwork, title, artist, album, and playback position (click to open the track's page), with play/pause, next-track, and copy "Artist - Title" items |
+| `nowplaying` | Artwork and title of the track playing in Music.app | Artwork, title, artist, album, playback position, and BPM (click to open the track's page), with play/pause, next-track, and copy "Artist - Title" items |
 | `sysmon` | CPU history, memory, the Mac's own battery with time remaining when on battery (on a MacBook), and temperature | CPU (usage, last 10 minutes, E/P cores, temperatures), memory, top processes by CPU and memory, and batteries: the Mac's own battery (on a MacBook, with charging status and time remaining or until full) and Bluetooth devices |
 | `weather` | Today's weather icon, current temperature, chance of rain, and a warning mark | Current observations, a 24-hour temperature graph with weather, chance of rain, and wind, the regional forecast, and the weekly forecast with climate normals from the Japan Meteorological Agency (JMA) |
 
@@ -49,6 +49,8 @@ Each plugin compiles its Swift program on first run and again whenever the sourc
 `nowplaying` asks Music.app for the current track through Apple Events (ScriptingBridge). The first time it runs, macOS asks whether SwiftBar may control Music. Music.app does not hand over the artwork of tracks played straight from the Apple Music catalog (not added to your library), so for those `nowplaying` looks it up with the iTunes Search API, sending the track name, artist and album to Apple.
 
 Clicking the card in the menu opens the page of the current track. `nowplaying` searches Apple Music, Bandcamp, SoundCloud, Beatport, Discogs and YouTube in that order by title and artist, and opens the first match (hover over the card to see which one). Each time the track changes, it sends the track name, artist and album to these services. If nothing matches, the card is not clickable.
+
+Below the playback position, the card shows the track's BPM. Many tracks have no BPM tag, so it is estimated from the audio. For tracks with a local file, `nowplaying` reads the file; for Apple Music and iCloud Music Library tracks, it captures Music.app's output with a Core Audio process tap (macOS 14.2 or later) while the track plays. It captures only Music.app, and only until the BPM settles (usually about 15 seconds). The first time, macOS asks whether SwiftBar may record system audio (Privacy & Security → Screen & System Audio Recording). Without the permission, tracks with no local file show no BPM. The audio is analyzed on the spot and never sent anywhere. Estimates are kept in `~/Library/Caches/swiftbar-nowplaying/tempo.json`, so a track is estimated only once. If a track cannot be estimated, the BPM field in Music.app is shown instead, if set. Double and half tempo are hard to tell apart, so for a track like 85/170 it shows whichever is closer to 130 within 60–200 BPM. `nowplaying.sh --bpm <audio file>` estimates the BPM of a file, for checking.
 
 The Discogs API requires authentication for every request, so searching Discogs needs a personal access token. Create one with "Generate new token" in Discogs Settings → Developers and write only the token on a single line in `~/.config/swiftbar-cards/discogs.token` (`chmod 600` is recommended). Without the file, Discogs is skipped.
 

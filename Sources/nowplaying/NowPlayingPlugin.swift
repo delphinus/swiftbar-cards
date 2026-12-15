@@ -19,6 +19,8 @@ final class NowPlayingPlugin {
     /// 探し終えた曲のソース。同じ曲がまたかかったときに探し直さない (見つからなかった曲も
     /// nil として覚える)。プレイリストを繰り返しても検索を何度も送らないよう、曲の ID で持つ
     private var sourceLinks: [String: SourceLink?] = [:]
+    /// 曲の BPM の推定 (TrackTempo.swift)
+    private let tempo = TrackTempo()
     /// 前回出したメニュー。同じなら出し直さない
     private var lastOutput = ""
     /// 通知の受け取りの登録。解除するときに要るので持っておく (このプログラムは終了するまで解除しない)
@@ -35,6 +37,10 @@ final class NowPlayingPlugin {
     /// - ディスプレイの抜き差しで、メニューバーの項目を縮めるか (MenuBarDensity) が
     ///   変わったとき。
     func startObserving() {
+        tempo.onUpdate = { [weak self] trackID in
+            guard let self, self.track.id == trackID else { return }
+            self.publishMenu()
+        }
         let distributed = DistributedNotificationCenter.default()
         observers.append(distributed.addObserver(forName: Notification.Name("com.apple.Music.playerInfo"),
                                                  object: nil, queue: .main) { [weak self] _ in
@@ -74,6 +80,7 @@ final class NowPlayingPlugin {
         track = MusicApp.currentTrack()
         refreshArtworkIfTrackChanged()
         refreshSourceLinkIfTrackChanged()
+        tempo.update(for: track)
         publishMenu()
     }
 
@@ -83,6 +90,8 @@ final class NowPlayingPlugin {
         if let position = MusicApp.playerPosition() {
             track.position = position
         }
+        // 再生中の音から BPM を推定しているあいだは、ここで貯まった音を見る
+        tempo.update(for: track)
         publishMenu()
     }
 
@@ -141,12 +150,14 @@ final class NowPlayingPlugin {
         artworkTrackID = ""
         sourceLink = nil
         sourceLinkTrackID = ""
+        tempo.stopTap()
     }
 
     // MARK: - メニュー
 
     private func publishMenu() {
-        let lines = NowPlayingMenu(track: track, artwork: artwork, sourceLink: sourceLink, musicIsRunning: MusicApp.isRunning).lines()
+        let lines = NowPlayingMenu(track: track, artwork: artwork, bpm: tempo.bpm(for: track), sourceLink: sourceLink,
+                                   musicIsRunning: MusicApp.isRunning).lines()
         let output = lines.joined(separator: "\n")
         guard output != lastOutput else { return }
         lastOutput = output

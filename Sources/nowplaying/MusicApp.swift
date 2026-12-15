@@ -40,6 +40,9 @@ enum MusicApp {
         track.artist = properties["artist"] as? String ?? ""
         track.album = properties["album"] as? String ?? ""
         track.duration = properties["duration"] as? Double
+        if let bpm = properties["bpm"] as? Int, bpm > 0 { track.bpmTag = bpm }
+        // 手元にファイルがある曲 (file track) だけに location がある
+        track.fileURL = properties["location"] as? URL
         track.position = music.playerPosition
         return track
     }
