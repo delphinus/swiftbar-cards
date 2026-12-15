@@ -10,8 +10,17 @@ struct NowPlayingImages {
 
     // MARK: - メニューバー
 
-    /// メニューバーの曲名を切る幅。メニューバーが狭いとき (MenuBarDensity) は詰める
-    static func menuBarTitleWidth(compact: Bool) -> CGFloat { compact ? 100 : 220 }
+    /// メニューバーの曲名を切る幅。メニューバーが狭いとき (MenuBarDensity) は詰め、
+    /// 最小表示では曲名を出さない (アートワークだけにする)
+    static func menuBarTitleWidth(_ level: MenuBarDensity.Level) -> CGFloat {
+        switch level {
+        case .full: 220
+        case .compact: 100
+        case .minimal: 0
+        }
+    }
+    /// メニューバーのアートワークの大きさ
+    static let menuBarArtworkSize: CGFloat = 18
     /// メニューバーのアートワークの右に足す余白
     static let menuBarArtworkGap: CGFloat = 3
 
@@ -22,21 +31,23 @@ struct NowPlayingImages {
     /// 右に透明な余白 (`menuBarArtworkGap`) を足す。画像と文字の間はメニューバーの
     /// ボタンが決める 3pt しか空かず、sysmon や weather のアイコンと数字の間 (5〜6pt)
     /// より狭く見えた。SwiftBar には大きさを整数の pt で渡すので、余白も整数にする
-    /// (端数にすると、切り上げた幅に画像が引き伸ばされる)。
-    func menuBarArtwork() -> PNGImage {
-        let artSize: CGFloat = 18
-        return PNGImage.draw(width: artSize + Self.menuBarArtworkGap, height: artSize) { context in
+    /// (端数にすると、切り上げた幅に画像が引き伸ばされる)。曲名を出さないとき
+    /// (`withGap` が false) は余白を足さない。
+    func menuBarArtwork(withGap: Bool = true) -> PNGImage {
+        let artSize = Self.menuBarArtworkSize
+        return PNGImage.draw(width: artSize + (withGap ? Self.menuBarArtworkGap : 0), height: artSize) { context in
             drawArtwork(context, in: CGRect(x: 0, y: 0, width: artSize, height: artSize),
                         radius: 3, placeholderColor: NSColor(white: 0.55, alpha: 1), shadow: false)
         }
     }
 
     /// メニューバーの曲名。`menuBarTitleWidth` (220pt、メニューバーが狭いときは 100pt) を
-    /// 超える分は末尾を「…」にして切る。
-    func menuBarTitle(compact: Bool = MenuBarDensity.isCompact("nowplaying")) -> String {
+    /// 超える分は末尾を「…」にして切る。最小表示では空にする。
+    func menuBarTitle(_ level: MenuBarDensity.Level = MenuBarDensity.level("nowplaying")) -> String {
         let font = NSFont.menuBarFont(ofSize: 0)
         let name = track.name
-        let maxWidth = Self.menuBarTitleWidth(compact: compact)
+        let maxWidth = Self.menuBarTitleWidth(level)
+        guard maxWidth > 0 else { return "" }
         guard textWidth(name, font: font) > maxWidth else { return name }
         var characters = Array(name)
         while !characters.isEmpty, textWidth(String(characters) + "…", font: font) > maxWidth {
@@ -45,24 +56,26 @@ struct NowPlayingImages {
         return String(characters).trimmingCharacters(in: .whitespaces) + "…"
     }
 
-    /// 縮めずに描いたときに、縮めたときより曲名が広がる幅
-    func menuBarTitleExtraWidth() -> CGFloat {
-        let font = NSFont.menuBarFont(ofSize: 0)
-        return textWidth(menuBarTitle(compact: false), font: font) - textWidth(menuBarTitle(compact: true), font: font)
+    /// `level` で描いたときの、メニューバーの項目の幅 (アートワークと曲名)。曲名の前は、
+    /// メニューバーのボタンが空ける 3pt とアートワークの右の余白を足したもの
+    func menuBarWidth(_ level: MenuBarDensity.Level) -> CGFloat {
+        let title = menuBarTitle(level)
+        guard !title.isEmpty else { return Self.menuBarArtworkSize }
+        return Self.menuBarArtworkSize + 3 + Self.menuBarArtworkGap + textWidth(title, font: NSFont.menuBarFont(ofSize: 0))
     }
 
     /// README とテスト用に、メニューバーの見た目 (アートワークと曲名) を 1 枚に描く。
     /// 実際のメニューバーでは、曲名は SwiftBar が文字として描く。
     func menuBarPreview(dark: Bool) -> PNGImage {
         let height: CGFloat = 22
-        let artSize: CGFloat = 18
+        let artSize = Self.menuBarArtworkSize
         let font = NSFont.menuBarFont(ofSize: 0)
         let title = menuBarTitle()
         let titleWidth = ceil(textWidth(title, font: font))
         // アートワークと曲名の間は、メニューバーのボタンが空ける 3pt と、アートワークの
-        // 画像の右の余白を足したもの
+        // 画像の右の余白を足したもの。曲名が無ければ (最小表示) アートワークだけ
         let titleX = artSize + 3 + Self.menuBarArtworkGap
-        let width = titleX + titleWidth + 1
+        let width = title.isEmpty ? artSize : titleX + titleWidth + 1
         let color = dark ? NSColor(white: 1, alpha: 0.92) : NSColor(white: 0, alpha: 0.85)
 
         return PNGImage.draw(width: width, height: height) { context in

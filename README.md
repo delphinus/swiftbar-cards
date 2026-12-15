@@ -62,41 +62,42 @@ In English, `weather` uses JMA's English names for stations and areas. JMA publi
 
 ## Narrow menu bars
 
-On a MacBook, the menu bar has little room to the right of the notch, and macOS hides the items that do not fit. When that happens, the plugins draw shorter menu bar items (the compact layout) so that as many of them as possible stay visible. The compact layout differs from the full one as follows:
+On a MacBook, the menu bar has little room to the right of the notch, and macOS hides the items that do not fit. When that happens, the plugins draw shorter menu bar items (the compact layout), and even shorter ones (the minimal layout) if they still do not fit, so that as many of them as possible stay visible. The layouts differ as follows:
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/menubar-density-dark.png">
-    <img src="docs/images/en/menubar-density-light.png" alt="Full and compact layouts" width="501">
+    <img src="docs/images/en/menubar-density-light.png" alt="Full, compact and minimal layouts" width="602">
   </picture>
 </p>
 
-| Plugin | Part | Full | Compact |
-|---|---|---|---|
-| `sysmon` | CPU graph | 40pt wide | 24pt wide |
-| | Memory bar | 26pt wide | 16pt wide |
-| | Temperature | Always shown | Shown only at 70°C or higher |
-| | Battery time | Shown when on battery | Shown only when on battery and below 20% |
-| | Gaps between parts | 10pt | 6pt |
-| `weather` | Chance of rain | Always shown | Shown only at 30% or higher |
-| | Gaps between parts | 7pt | 5pt |
-| `nowplaying` | Title | Cut at 220pt | Cut at 100pt |
+| Plugin | Part | Full | Compact | Minimal |
+|---|---|---|---|---|
+| `sysmon` | CPU and memory heading icons | Shown | Shown | Hidden |
+| | CPU graph | 40pt wide | 24pt wide | 16pt wide |
+| | Memory bar | 26pt wide | 16pt wide | 12pt wide |
+| | Temperature | Always shown | Shown only at 70°C or higher | Shown only at 85°C or higher |
+| | Battery time | Shown when on battery | Shown only when on battery and below 20% | Same as compact |
+| | Gaps between parts | 10pt | 6pt | 4pt |
+| `weather` | Chance of rain | Always shown | Shown only at 30% or higher | Same as compact |
+| | Gaps between parts | 7pt | 5pt | Same as compact |
+| `nowplaying` | Title | Cut at 220pt | Cut at 100pt | Hidden (artwork only) |
 
-These stay the same in both layouts:
+These stay the same in every layout:
 
 - The battery shape in `sysmon`. Its fill and color show the charge (green at 40% or more, orange at 20% or more, red below 20%), with a bolt (charging) or a plug (not charging) on top when the Mac is on power.
 - On power, `sysmon` does not show the time until full in the menu bar (the card still shows it). macOS shows 100% before the battery is actually full and then takes about 30 minutes to finish charging, so the time is of little use in the menu bar.
 - The weather icon, temperature, and warning mark in `weather`.
 
-In the compact layout, the battery time takes about 30pt, and may make the items overflow even after they are shortened. It is shown anyway, because when the Mac is on battery and running low, it matters more than the other items.
+In the compact and minimal layouts, the battery time takes about 30pt, and may make the items overflow even after they are shortened. It is shown anyway, because when the Mac is on battery and running low, it matters more than the other items.
 
-To find out whether items are hidden, the plugins build a small app (`swiftbar-cards`, which appears neither in the Dock nor in the menu bar) under `~/Library/Caches/swiftbar-cards/` and keep it running. Every 2 seconds it checks, through the Accessibility API, whether macOS shows the button for hidden menu bar items, and where the items are. Each plugin is shortened or restored on its own. When items are hidden, the lowest-priority plugin still in the full layout is shortened first. When the room left is enough to restore a shortened plugin, the highest-priority one that fits goes back to the full layout after the room has been there for 6 seconds (and at least a minute after it was shortened). The order is `sysmon`, `weather`, then `nowplaying`. A lower-priority plugin is restored when it fits even if a higher-priority one does not. But when shortening a lower-priority plugin would make room for a higher-priority one, the lower one is shortened to hand its room over. For example, if `weather` is restored and there is not enough room for `sysmon`, `weather` is shortened so that `sysmon` can come back, but only when that frees enough room; otherwise `weather` stays as it is. The app only reads the position, size and identifier of menu bar items; it never clicks, types, or changes anything.
+To find out whether items are hidden, the plugins build a small app (`swiftbar-cards`, which appears neither in the Dock nor in the menu bar) under `~/Library/Caches/swiftbar-cards/` and keep it running. Every 2 seconds it checks, through the Accessibility API, whether macOS shows the button for hidden menu bar items, and where the items are. Each plugin is shortened or restored on its own, one step at a time. When items are hidden, all plugins are first switched to the compact layout, and then to the minimal layout if items are still hidden; in both steps the lowest-priority plugin goes first (`weather` has no minimal layout and stays compact). When the room left is enough to restore a shortened plugin by one step, plugins are restored in the reverse order, each after the room has been there for 6 seconds (and at least a minute after it was shortened). The order is `sysmon`, `weather`, then `nowplaying`. A plugin later in that order is restored when it fits even if an earlier one does not. But when shortening a later plugin would make room for an earlier one, the later one is shortened to hand its room over. For example, if `weather` is restored and there is not enough room for `sysmon`, `weather` is shortened so that `sysmon` can come back, but only when that frees enough room; otherwise `weather` stays as it is. The app only reads the position, size and identifier of menu bar items; it never clicks, types, or changes anything.
 
 The first time, macOS asks whether `swiftbar-cards` may use Accessibility (listed under **Accessibility** in **Privacy & Security**; the name of the list differs on newer versions of macOS). The app is signed ad hoc, so macOS stops honoring the permission whenever an update changes the app. When the plugins rebuild the app, they remove its old entry from the list, and the app asks again; turn it on again.
 
 Without the permission (or on a version of macOS without the button for hidden items), the plugins draw the shorter items when no external display is connected. SwiftBar shows the same image on the menu bar of every display, so they draw the full items whenever any external display is connected.
 
-To choose one regardless of all this, set `SWIFTBAR_CARDS_COMPACT` to `on` or `off` for SwiftBar.
+To choose one regardless of all this, set `SWIFTBAR_CARDS_COMPACT` for SwiftBar: `off` for the full layout, `on` for the compact layout, or `minimal` for the minimal layout.
 
 ## Configuration
 
@@ -149,7 +150,7 @@ place=44116
 
 - The Swift programs are laid out as a Swift package (`Package.swift`), so `swift build` and editors work as usual. The plugins themselves compile them with `swiftc` directly, without SwiftPM.
 - `tests/smoke.sh` builds the Swift programs, runs each plugin, and checks that the menu bar line and the card image come out. CI runs it on every push.
-- `samples/render.sh` redraws the images in `docs/images/en/` and `docs/images/ja/`. `nowplaying` and `sysmon` can draw a card once from given values with `--render <JSON> <output directory>`; the values are in `samples/`. `weather` prints its menu once and exits with `--once`, and draws only the menu bar item from given values with `--render-menubar <weather icon> <temperature> <chance of rain> <output directory>` (used for the image comparing the full and compact layouts). `SWIFTBAR_CARDS_COMPACT` chooses which layout to draw.
+- `samples/render.sh` redraws the images in `docs/images/en/` and `docs/images/ja/`. `nowplaying` and `sysmon` can draw a card once from given values with `--render <JSON> <output directory>`; the values are in `samples/`. `weather` prints its menu once and exits with `--once`, and draws only the menu bar item from given values with `--render-menubar <weather icon> <temperature> <chance of rain> <output directory>` (used for the image comparing the full, compact and minimal layouts). `SWIFTBAR_CARDS_COMPACT` chooses which layout to draw.
 - Releases follow [Semantic Versioning](https://semver.org/) and are tagged `vX.Y.Z`. All plugins share the version in their `<xbar.version>` header (shown in SwiftBar's plugin settings); `tests/smoke.sh` checks that they match.
 - Releases are made by [release-please](https://github.com/googleapis/release-please). Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(nowplaying): ...`, `fix(weather): ...`), and a release PR stays open with the next version, `CHANGELOG.md`, and the `<xbar.version>` headers updated. Merging it creates the tag and the GitHub release. Do not edit the version by hand.
 - When fetching or reading something fails, the reason goes to the macOS unified log (SwiftBar does not show the standard error of streamable plugins). The subsystem is `dev.delphinus.swiftbar-cards` and the category is the plugin name (`weather`, `sysmon`, `nowplaying`, `locate`, `menubar`). View it with `/usr/bin/log show --last 1h --predicate 'subsystem == "dev.delphinus.swiftbar-cards"'` (use the full path in zsh, where `log` is a builtin).

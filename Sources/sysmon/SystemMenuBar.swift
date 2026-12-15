@@ -34,15 +34,23 @@ import Shared
 /// 電池で動いていて残りが少ないときは、ほかの項目より大事なので出す。
 ///
 ///     [cpu] [グラフ]  [memorychip] [棒]  [電池]
+///
+/// それでも収まらないとき (`minimal`) は、見出しのアイコンを消してグラフと棒をさらに
+/// 細くし、項目の間をもっと詰める。温度は危険の色 (85°C 以上) のときだけ出す。グラフと
+/// 棒は形が違うので、見出しが無くても見分けられる。
+///
+///     [グラフ] [棒] [電池]
 struct SystemMenuBar {
     let snapshot: Snapshot
-    /// 縮めて描くか
-    var compact = MenuBarDensity.isCompact("sysmon")
+    /// どれだけ縮めて描くか
+    var level = MenuBarDensity.level("sysmon")
 
+    private var compact: Bool { level >= .compact }
+    private var minimal: Bool { level == .minimal }
     private let height = MenuBarLayout.height
     private let font = MenuBarLayout.font
-    private var chartSize: CGSize { CGSize(width: compact ? 24 : 40, height: 14) }
-    private var barSize: CGSize { CGSize(width: compact ? 16 : 26, height: 6) }
+    private var chartSize: CGSize { CGSize(width: minimal ? 16 : compact ? 24 : 40, height: 14) }
+    private var barSize: CGSize { CGSize(width: minimal ? 12 : compact ? 16 : 26, height: 6) }
     /// 見出しとグラフ・値の間
     private let spacing: CGFloat = 4
     /// 見出しのアイコンの大きさ
@@ -52,7 +60,7 @@ struct SystemMenuBar {
     /// 電池の出っ張りの幅
     private let batteryNubWidth: CGFloat = 1.5
     /// CPU・メモリ・電池・温度の項目の間
-    private var itemGap: CGFloat { compact ? 6 : 10 }
+    private var itemGap: CGFloat { minimal ? 4 : compact ? 6 : 10 }
     /// グラフに描く回数 (18 回 = 3 分)
     private let chartSamples = 18
 
@@ -86,10 +94,12 @@ struct SystemMenuBar {
         let memoryIcon = NSImage.symbol("memorychip", pointSize: iconPointSize, color: heading)
         let cpuLabel = label("CPU", heading)
         let memoryLabel = label("MEM", heading)
-        let cpuHeadWidth = cpuIcon?.size.width ?? cpuLabel.size().width
-        let memoryHeadWidth = memoryIcon?.size.width ?? memoryLabel.size().width
+        // 見出しの幅は、見出しとグラフ・棒の間も含める。最小表示では見出しを出さない
+        let cpuHeadWidth = minimal ? 0 : (cpuIcon?.size.width ?? cpuLabel.size().width) + spacing
+        let memoryHeadWidth = minimal ? 0 : (memoryIcon?.size.width ?? memoryLabel.size().width) + spacing
+        let tempThreshold: Double = minimal ? 85 : compact ? 70 : 0
         let tempValue = snapshot.cpu.temp
-            .flatMap { compact && $0 < 70 ? nil : $0 }
+            .flatMap { $0 < tempThreshold ? nil : $0 }
             .map { label(String(format: "%.0f°C", $0), level($0, warning: 70, critical: 85)) }
         let internalBattery = snapshot.battery.first { $0.isInternal }
         let batteryColor = internalBattery.map { $0.percent < 20 ? red : $0.percent < 40 ? yellow : green } ?? green
@@ -98,8 +108,8 @@ struct SystemMenuBar {
             .map { label(String(format: "%d:%02d", $0 / 60, $0 % 60), batteryColor) }
         let bluetoothIsLow = snapshot.battery.contains { !$0.isInternal && $0.percent < 20 }
 
-        var width = cpuHeadWidth + spacing + chartSize.width + itemGap
-            + memoryHeadWidth + spacing + barSize.width
+        var width = cpuHeadWidth + chartSize.width + itemGap
+            + memoryHeadWidth + barSize.width
         if internalBattery != nil {
             width += itemGap + batterySize.width + batteryNubWidth
             if let batteryTime { width += spacing + batteryTime.size().width }
@@ -122,15 +132,19 @@ struct SystemMenuBar {
                 x += icon.size.width
             }
 
-            put(cpuIcon, or: cpuLabel)
-            x += spacing
+            if !minimal {
+                put(cpuIcon, or: cpuLabel)
+                x += spacing
+            }
             drawCPUChart(context, in: CGRect(x: x, y: MenuBarLayout.midline - chartSize.height / 2,
                                              width: chartSize.width, height: chartSize.height),
                          background: track.withAlphaComponent(0.2), color: cpuColor)
             x += chartSize.width + itemGap
 
-            put(memoryIcon, or: memoryLabel)
-            x += spacing
+            if !minimal {
+                put(memoryIcon, or: memoryLabel)
+                x += spacing
+            }
             let bar = CGRect(x: x, y: MenuBarLayout.midline - barSize.height / 2,
                              width: barSize.width, height: barSize.height)
             let radius = barSize.height / 2

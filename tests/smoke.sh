@@ -99,12 +99,18 @@ echo "# メニューバーを縮める (SWIFTBAR_CARDS_COMPACT)"
 # 外部のディスプレイが無いときに縮めた形は、縮めない形より幅が狭い。CI の仮想マシンには
 # 内蔵のディスプレイが無いので、決め打ちで両方を描いて比べる
 png_width() { sips -g pixelWidth "$1" | awk '/pixelWidth/ { print $2 }'; }
-for c in on off; do
+for c in on off minimal; do
 	SWIFTBAR_CARDS_COMPACT=$c "$work/sysmon" --render "$repo/samples/sysmon.json" "$work/compact-$c"
 done
 on_width=$(png_width "$work/compact-on/menubar-light.png")
 off_width=$(png_width "$work/compact-off/menubar-light.png")
+minimal_width=$(png_width "$work/compact-minimal/menubar-light.png")
 if ((on_width < off_width)); then ok "sysmon 縮めた形 ($on_width < $off_width)"; else ng "sysmon 縮めた形の幅が狭くない ($on_width, $off_width)"; fi
+if ((minimal_width < on_width)); then ok "sysmon 最小の形 ($minimal_width < $on_width)"; else ng "sysmon 最小の形の幅が縮めた形より狭くない ($minimal_width, $on_width)"; fi
+# nowplaying の最小の形は、曲名を出さずアートワークだけ (18pt = 36px)
+SWIFTBAR_CARDS_COMPACT=minimal "$work/nowplaying" --render "$work/nowplaying.json" "$work/compact-nowplaying-minimal"
+np_width=$(png_width "$work/compact-nowplaying-minimal/menubar-light.png")
+if ((np_width == 36)); then ok "nowplaying 最小の形はアートワークだけ"; else ng "nowplaying 最小の形の幅が 36px でない ($np_width)"; fi
 
 echo "# weather"
 conf=$XDG_CONFIG_HOME/swiftbar-cards/weather.conf

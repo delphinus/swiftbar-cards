@@ -15,7 +15,8 @@ import Shared
 /// 文字とアイコンを置く高さは MenuBarLayout に従う。
 ///
 /// メニューバーが狭いとき (`compact`。MenuBarDensity) は、降水確率を 30% 以上のとき
-/// (傘が灰色でなく青になるとき) だけ出し、項目の間を詰める。
+/// (傘が灰色でなく青になるとき) だけ出し、項目の間を詰める。最小表示 (`minimal`) は
+/// 持たず、縮小表示と同じに描く (もともと狭く、天気・気温・警報はどれも削れない)。
 struct WeatherMenuBar {
     let icon: String
     let temperature: String
@@ -24,7 +25,7 @@ struct WeatherMenuBar {
     let warning: WeatherWarning?
     let stale: Bool
     /// 縮めて描くか
-    var compact = MenuBarDensity.isCompact("weather")
+    var compact = MenuBarDensity.level("weather") >= .compact
 
     private let height = MenuBarLayout.height
     /// メニューバーのほかの文字 (SwiftBar が描く文字や時計) と同じフォント

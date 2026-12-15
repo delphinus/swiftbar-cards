@@ -222,9 +222,12 @@ final class WeatherPlugin {
             return publish(WeatherMenu.noDataLines())
         }
         let radar = await radarCard
-        // 戻したときに増える幅を、縮めるかを決める側に伝える
+        // 1 段戻したときに増える幅と、1 段縮めたときに減る幅を、縮めるかを決める側に伝える。
+        // 最小表示は縮小表示と同じに描くので、縮小表示から縮めても減らない
         if let extra = card.menuBarExtraWidth {
-            MenuBarDensity.report(plugin: "weather", compact: MenuBarDensity.isCompact("weather"), extraWidth: extra)
+            let level = MenuBarDensity.level("weather")
+            MenuBarDensity.report(plugin: "weather", level: level,
+                                  wider: level == .compact ? extra : 0, narrower: level == .full ? extra : 0)
         }
         publish(menu.lines(card: card, radar: radar, office: station.office, updating: false))
 
