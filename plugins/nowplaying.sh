@@ -2,7 +2,7 @@
 # <xbar.title>Now Playing (Music.app)</xbar.title>
 # <xbar.desc>Music.app で再生中の曲をメニューバーに出す</xbar.desc>
 # x-release-please-start-version
-# <xbar.version>v1.8.1</xbar.version>
+# <xbar.version>v1.9.0</xbar.version>
 # x-release-please-end
 # <xbar.author>delphinus</xbar.author>
 # <xbar.author.github>delphinus</xbar.author.github>

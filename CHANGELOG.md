@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/delphinus/swiftbar-cards/compare/v1.8.1...v1.9.0) (2026-12-16)
+
+
+### Features
+
+* **nowplaying:** 再生中の音から BPM を推定しているあいだは「BPM 計測中…」と出す ([#60](https://github.com/delphinus/swiftbar-cards/issues/60)) ([2f0aa4f](https://github.com/delphinus/swiftbar-cards/commit/2f0aa4f50ce0c772382699594a6b333676826cfc))
+
 ## [1.8.1](https://github.com/delphinus/swiftbar-cards/compare/v1.8.0...v1.8.1) (2026-12-15)
 
 
