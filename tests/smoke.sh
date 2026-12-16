@@ -145,6 +145,10 @@ if ((la_full > classic_full)); then ok "分担する通常の形は BPM と曲�
 if ((la_compact < la_full)); then ok "分担する縮めた形 ($la_compact < $la_full)"; else ng "分担する縮めた形が狭くない ($la_compact, $la_full)"; fi
 if ((la_minimal < la_compact && la_minimal != 36)); then ok "分担する最小の形は BPM だけ ($la_minimal)"; else ng "分担する最小の形の幅 ($la_minimal)"; fi
 if ((la_paused < la_minimal)); then ok "分担する一時停止中は再生のアイコンだけ ($la_paused)"; else ng "分担する一時停止中の幅 ($la_paused)"; fi
+# 自前のライブアクティビティを出すとき (app) は、BPM はライブアクティビティに出すので、通常表示は曲名だけ
+SWIFTBAR_CARDS_LIVE_ACTIVITY=app SWIFTBAR_CARDS_COMPACT=off "$work/nowplaying" --render "$work/nowplaying.json" "$work/la-app"
+la_app=$(png_width "$work/la-app/menubar-light.png")
+if ((la_app < la_full)); then ok "自前のライブアクティビティのときは曲名だけ ($la_app < $la_full)"; else ng "自前のライブアクティビティのときの幅 ($la_app, $la_full)"; fi
 
 echo "# weather"
 conf=$XDG_CONFIG_HOME/swiftbar-cards/weather.conf

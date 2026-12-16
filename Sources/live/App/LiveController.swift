@@ -14,20 +14,21 @@ struct PlayerState: Decodable {
     var id: String
     var title: String
     var artist: String
+    var album: String
     var position: Double?
     var duration: Double?
     var bpm: Double?
     var measuringBPM: Bool
     var artwork: Data?
+    var link: String?
 
     var isPlaying: Bool { state == "playing" }
     var hasTrack: Bool { !id.isEmpty && state != "stopped" }
 
     var content: NowPlayingAttributes.ContentState {
         var content = NowPlayingAttributes.ContentState(
-            title: title, artist: artist, isPlaying: isPlaying, bpm: bpm, measuringBPM: measuringBPM,
-            artwork: artwork, startedAt: nil, position: position, duration: duration,
-            tint: artwork.flatMap(Self.tint))
+            title: title, artist: artist, album: album, isPlaying: isPlaying, bpm: bpm, measuringBPM: measuringBPM,
+            artwork: artwork, startedAt: nil, position: position, duration: duration, hasLink: link != nil)
         if isPlaying, let position {
             content.startedAt = Date().addingTimeInterval(-position)
             content.position = nil
@@ -37,34 +38,6 @@ struct PlayerState: Decodable {
             content.artwork = nil
         }
         return content
-    }
-
-    /// 波形を塗る色。アートワークを 8×8 に縮め、彩度と明るさがいちばん高い画素を選んで、
-    /// 暗い地のメニューバーで見えるよう明るくする
-    static func tint(_ artwork: Data) -> [Double]? {
-        guard let image = NSImage(data: artwork),
-              let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 8, bitsPerSample: 8,
-                                            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
-        else { return nil }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        image.draw(in: NSRect(x: 0, y: 0, width: 8, height: 8))
-        NSGraphicsContext.restoreGraphicsState()
-        var best: NSColor?
-        var bestScore = -1.0
-        for y in 0..<8 {
-            for x in 0..<8 {
-                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-                let score = Double(color.saturationComponent * color.brightnessComponent)
-                if score > bestScore { best = color; bestScore = score }
-            }
-        }
-        guard let best else { return nil }
-        // 色相はそのままに、彩度を抑えて明るくする (Music.app の波形も淡い色で描かれている)
-        let color = NSColor(hue: best.hueComponent, saturation: min(best.saturationComponent, 0.55),
-                            brightness: max(best.brightnessComponent, 0.9), alpha: 1)
-        return [Double(color.redComponent), Double(color.greenComponent), Double(color.blueComponent)]
     }
 }
 
@@ -114,6 +87,15 @@ final class LiveController {
             forName: Self.notification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.reload() }
             })
+        // ライブアクティビティのボタン (MusicIntents.swift) から
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .liveOpenSourceLink, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.openSourceLink() }
+            })
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .liveCopyTrack, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.copyTrack() }
+            })
         Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.exitIfOwnerIsGone() }
         }
@@ -154,6 +136,22 @@ final class LiveController {
             if let activity { await activity.end(nil, dismissalPolicy: .immediate) }
             exit(0)
         }
+    }
+
+    // MARK: - ボタン
+
+    private func openSourceLink() {
+        guard let link = current?.link, let url = URL(string: link) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// 「アーティスト - タイトル」をコピーする。アーティストが無ければ曲名だけ
+    /// (nowplaying の Track.artistAndTitle と同じ)
+    private func copyTrack() {
+        guard let current, current.hasTrack else { return }
+        let text = current.artist.isEmpty ? current.title : "\(current.artist) - \(current.title)"
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
     }
 
     // MARK: - ライブアクティビティ

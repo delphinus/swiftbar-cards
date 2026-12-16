@@ -6,10 +6,11 @@ struct NowPlayingAttributes: ActivityAttributes {
     /// 曲ごと・再生の状態ごとに変わる中身。.app が `Activity.update` で差し替える。
     ///
     /// JSON にした大きさは 4,096 バイトまで (ActivityKit の制限)。アートワークは小さな
-    /// JPEG にして入れる (nowplaying の LiveActivityApp.swift が 2,200 バイトに収める)。
+    /// JPEG にして入れる (nowplaying の LiveActivityApp.swift が 2,000 バイトに収める)。
     struct ContentState: Codable, Hashable {
         var title: String
         var artist: String
+        var album: String
         var isPlaying: Bool
         /// 推定した BPM。分からなければ nil
         var bpm: Double?
@@ -24,9 +25,9 @@ struct NowPlayingAttributes: ActivityAttributes {
         var position: Double?
         /// 曲の長さ (秒)
         var duration: Double?
-        /// 波形を塗る色 (0〜1 の RGB)。アートワークから取る (Music.app のライブアクティビティと
-        /// 同じく)。アートワークが無ければ nil
-        var tint: [Double]?
+        /// 曲のページが見つかっているか。見つかっていれば、曲名をクリックすると開く
+        /// (URL は .app が持っていて、ここには入れない)
+        var hasLink = false
 
         /// 再生位置のずれが小さいだけなら同じとみなす。nowplaying は再生中は 5 秒ごとに
         /// 再生位置を書くので、そのたびに更新しないように

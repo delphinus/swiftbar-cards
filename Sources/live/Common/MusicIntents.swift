@@ -44,3 +44,32 @@ struct PreviousTrackIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// .app にだけ届く知らせ。曲のページと曲名は .app が持っているので、ボタンの操作は
+/// .app の LiveController に任せる
+extension Notification.Name {
+    static let liveOpenSourceLink = Notification.Name("dev.delphinus.swiftbar-cards.live.open-source-link")
+    static let liveCopyTrack = Notification.Name("dev.delphinus.swiftbar-cards.live.copy-track")
+}
+
+/// 曲のページを開く (nowplaying のカードをクリックしたときと同じ)
+struct OpenSourceLinkIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Open Track Page"
+    static let isDiscoverable = false
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { NotificationCenter.default.post(name: .liveOpenSourceLink, object: nil) }
+        return .result()
+    }
+}
+
+/// 「アーティスト - タイトル」をコピーする (nowplaying のメニューの項目と同じ)
+struct CopyTrackIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Copy Artist and Title"
+    static let isDiscoverable = false
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { NotificationCenter.default.post(name: .liveCopyTrack, object: nil) }
+        return .result()
+    }
+}

@@ -160,7 +160,8 @@ final class NowPlayingPlugin {
     private func publishMenu() {
         let bpm = tempo.bpm(for: track)
         let measuringBPM = tempo.isMeasuring(track)
-        liveActivity.publish(track: track, artwork: artwork, bpm: bpm, measuringBPM: measuringBPM)
+        liveActivity.publish(track: track, artwork: artwork, bpm: bpm, measuringBPM: measuringBPM,
+                             sourceLink: sourceLink)
         let lines = NowPlayingMenu(track: track, artwork: artwork, bpm: bpm,
                                    measuringBPM: measuringBPM, sourceLink: sourceLink,
                                    musicIsRunning: MusicApp.isRunning).lines()

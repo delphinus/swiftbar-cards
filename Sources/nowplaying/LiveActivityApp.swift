@@ -19,7 +19,7 @@ final class LiveActivityApp {
     static let notification = Notification.Name("dev.delphinus.swiftbar-cards.live.changed")
     /// アートワークの JPEG の上限 (バイト)。ライブアクティビティの中身は JSON で 4,096 バイト
     /// までで、JSON の中では Base64 (約 1.37 倍) になるので、曲名などの分を残してこれに収める
-    static let artworkLimit = 2200
+    static let artworkLimit = 2000
 
     /// .app に渡す中身 (Sources/live/App/LiveController.swift の PlayerState と同じ形)
     struct State: Encodable, Equatable {
@@ -28,11 +28,14 @@ final class LiveActivityApp {
         var id: String
         var title: String
         var artist: String
+        var album: String
         var position: Double?
         var duration: Double?
         var bpm: Double?
         var measuringBPM: Bool
         var artwork: Data?
+        /// 曲のページ (SourceLink.swift)。ライブアクティビティの曲名をクリックすると開く
+        var link: String?
     }
 
     private var lastState: State?
@@ -45,7 +48,7 @@ final class LiveActivityApp {
         LiveActivity.mode == .app && FileManager.default.fileExists(atPath: appURL.path)
     }
 
-    func publish(track: Track, artwork: NSImage?, bpm: Double?, measuringBPM: Bool) {
+    func publish(track: Track, artwork: NSImage?, bpm: Double?, measuringBPM: Bool, sourceLink: SourceLink?) {
         guard Self.isEnabled else { return }
         if artwork !== artworkSource {
             artworkSource = artwork
@@ -53,8 +56,10 @@ final class LiveActivityApp {
         }
         let state = State(pid: getpid(), state: track.state.rawValue, id: track.id,
                           title: String(track.name.prefix(120)), artist: String(track.artist.prefix(120)),
+                          album: String(track.album.prefix(120)),
                           position: track.position, duration: track.duration,
-                          bpm: bpm, measuringBPM: measuringBPM, artwork: track.hasTrack ? artworkData : nil)
+                          bpm: bpm, measuringBPM: measuringBPM, artwork: track.hasTrack ? artworkData : nil,
+                          link: sourceLink?.url.absoluteString)
         if state != lastState {
             lastState = state
             do {
