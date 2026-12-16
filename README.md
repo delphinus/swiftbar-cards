@@ -6,7 +6,7 @@
 
 | Plugin | Menu bar | Card |
 |---|---|---|
-| `nowplaying` | Artwork and title of the track playing in Music.app | Artwork, title, artist, album, playback position, and BPM (click to open the track's page), with play/pause, next-track, and copy "Artist - Title" items |
+| `nowplaying` | Artwork and title of the track playing in Music.app (on macOS 27.3 or later, BPM instead of the artwork) | Artwork, title, artist, album, playback position, and BPM (click to open the track's page), with play/pause and next-track items (before macOS 27.3) and a copy "Artist - Title" item |
 | `sysmon` | CPU history, memory, the Mac's own battery with time remaining when on battery (on a MacBook), and temperature | CPU (usage, last 10 minutes, E/P cores, temperatures), memory, top processes by CPU and memory, and batteries: the Mac's own battery (on a MacBook, with charging status and time remaining or until full) and Bluetooth devices |
 | `weather` | Today's weather icon, current temperature, chance of rain, and a warning mark | Current observations, a 24-hour temperature graph with weather, chance of rain, and wind, the regional forecast, and the weekly forecast with climate normals from the Japan Meteorological Agency (JMA) |
 
@@ -54,6 +54,10 @@ Below the playback position, the card shows the track's BPM. Many tracks have no
 
 The Discogs API requires authentication for every request, so searching Discogs needs a personal access token. Create one with "Generate new token" in Discogs Settings → Developers and write only the token on a single line in `~/.config/swiftbar-cards/discogs.token` (`chmod 600` is recommended). Without the file, Discogs is skipped.
 
+From macOS 27.3, the track playing in Music.app also appears in the menu bar as a Live Activity (the artwork when collapsed; the title, artist, playback position, and previous/pause/next buttons when expanded). To avoid showing the same things twice, `nowplaying` shows less on macOS 27.3 or later. In the menu bar, the BPM (a metronome symbol and the value, or "…" while measuring) takes the place of the artwork, to the left of the title. While paused, only the play icon is shown. The menu drops the play, pause, next-track, and previous-track items, and keeps the card, the copy "Artist - Title" item, and Open Music.
+
+If you have turned off the Live Activity for Music in System Settings → Menu Bar, set `SWIFTBAR_CARDS_LIVE_ACTIVITY=off` for SwiftBar to get the layout used before macOS 27.3 (`on` uses the new layout even before 27.3). Whether the Live Activity is turned off cannot be read from outside, so `nowplaying` does not switch on its own.
+
 `weather` finds your location through Location Services. The first time, macOS asks whether an app named `swiftbar-cards` may use your location (see [Configuration](#configuration)).
 
 ## Language
@@ -83,7 +87,8 @@ On a MacBook, the menu bar has little room to the right of the notch, and macOS 
 | | Gaps between parts | 10pt | 6pt | 4pt |
 | `weather` | Chance of rain | Always shown | Shown only at 30% or higher | Same as compact |
 | | Gaps between parts | 7pt | 5pt | Same as compact |
-| `nowplaying` | Title | Cut at 220pt | Cut at 100pt | Hidden (artwork only) |
+| `nowplaying` | Title | Cut at 220pt | Cut at 100pt | Hidden (artwork only; BPM only on macOS 27.3 or later) |
+| | BPM (macOS 27.3 or later) | Shown when known | Hidden | Always shown (only the symbol when unknown) |
 
 These stay the same in every layout:
 
@@ -152,7 +157,7 @@ place=44116
 
 - The Swift programs are laid out as a Swift package (`Package.swift`), so `swift build` and editors work as usual. The plugins themselves compile them with `swiftc` directly, without SwiftPM.
 - `tests/smoke.sh` builds the Swift programs, runs each plugin, and checks that the menu bar line and the card image come out. CI runs it on every push.
-- `samples/render.sh` redraws the images in `docs/images/en/` and `docs/images/ja/`. `nowplaying` and `sysmon` can draw a card once from given values with `--render <JSON> <output directory>`; the values are in `samples/`. `weather` prints its menu once and exits with `--once`, and draws only the menu bar item from given values with `--render-menubar <weather icon> <temperature> <chance of rain> <output directory>` (used for the image comparing the full, compact and minimal layouts). `SWIFTBAR_CARDS_COMPACT` chooses which layout to draw.
+- `samples/render.sh` redraws the images in `docs/images/en/` and `docs/images/ja/`. `nowplaying` and `sysmon` can draw a card once from given values with `--render <JSON> <output directory>`; the values are in `samples/`. `weather` prints its menu once and exits with `--once`, and draws only the menu bar item from given values with `--render-menubar <weather icon> <temperature> <chance of rain> <output directory>` (used for the image comparing the full, compact and minimal layouts). `SWIFTBAR_CARDS_COMPACT` chooses which layout to draw, and `SWIFTBAR_CARDS_LIVE_ACTIVITY` chooses whether `nowplaying` draws its menu bar item as it does next to a Live Activity (the README images use `off`).
 - Releases follow [Semantic Versioning](https://semver.org/) and are tagged `vX.Y.Z`. All plugins share the version in their `<xbar.version>` header (shown in SwiftBar's plugin settings); `tests/smoke.sh` checks that they match.
 - Releases are made by [release-please](https://github.com/googleapis/release-please). Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(nowplaying): ...`, `fix(weather): ...`), and a release PR stays open with the next version, `CHANGELOG.md`, and the `<xbar.version>` headers updated. Merging it creates the tag and the GitHub release. Do not edit the version by hand.
 - When fetching or reading something fails, the reason goes to the macOS unified log (SwiftBar does not show the standard error of streamable plugins). The subsystem is `dev.delphinus.swiftbar-cards` and the category is the plugin name (`weather`, `sysmon`, `nowplaying`, `locate`, `menubar`). View it with `/usr/bin/log show --last 1h --predicate 'subsystem == "dev.delphinus.swiftbar-cards"'` (use the full path in zsh, where `log` is a builtin).

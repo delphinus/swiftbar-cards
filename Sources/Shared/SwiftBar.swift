@@ -48,11 +48,25 @@ public enum SwiftBar {
     /// 文字の中の「|」は引数との区切りに、「\」はエスケープに使われるので置き換える。
     /// 「:名前:」を SF Symbols や絵文字に置き換える機能 (symbolize・emojize) も切る。
     public static func menuBarLine(title: String, image: PNGImage) -> String {
-        let escaped = title
+        "\(escapedTitle(title)) | image=\(image.base64) \(sizeParameters(image.size)) symbolize=false emojize=false"
+    }
+
+    /// テンプレート画像と文字を並べたメニューバーの行。画像も文字もメニューバーの地に
+    /// 合わせた色で描かれる。文字の扱いは `menuBarLine(title:image:)` と同じ
+    public static func menuBarLine(title: String, templateImage image: PNGImage) -> String {
+        "\(escapedTitle(title)) | templateImage=\(image.base64) \(sizeParameters(image.size)) symbolize=false emojize=false"
+    }
+
+    /// 文字だけのメニューバーの行。文字の扱いは `menuBarLine(title:image:)` と同じ
+    public static func menuBarLine(title: String) -> String {
+        "\(escapedTitle(title)) | symbolize=false emojize=false"
+    }
+
+    private static func escapedTitle(_ title: String) -> String {
+        title
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "|", with: "｜")
             .replacingOccurrences(of: "\n", with: " ")
-        return "\(escaped) | image=\(image.base64) \(sizeParameters(image.size)) symbolize=false emojize=false"
     }
 
     private static func sizeParameters(_ size: CGSize) -> String {
