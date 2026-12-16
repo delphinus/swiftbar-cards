@@ -150,6 +150,14 @@ SWIFTBAR_CARDS_LIVE_ACTIVITY=app SWIFTBAR_CARDS_COMPACT=off "$work/nowplaying" -
 la_app=$(png_width "$work/la-app/menubar-light.png")
 if ((la_app < la_full)); then ok "自前のライブアクティビティのときは曲名だけ ($la_app < $la_full)"; else ng "自前のライブアクティビティのときの幅 ($la_app, $la_full)"; fi
 
+echo "# 設定ファイルの環境変数 (~/.config/swiftbar-cards/env)"
+# SWIFTBAR_CARDS_ で始まる名前だけを読み、環境で渡されている変数は書き換えない
+mkdir -p "$XDG_CONFIG_HOME/swiftbar-cards"
+printf '%s\n' '# comment' 'SWIFTBAR_CARDS_TEST_A = "from file"' 'SWIFTBAR_CARDS_TEST_B=from file' 'OTHER_TEST=x' >"$XDG_CONFIG_HOME/swiftbar-cards/env"
+env_out=$(SWIFTBAR_CARDS_TEST_B=from-env /bin/bash -c '. "$1/scripts/lib.sh"; echo "${SWIFTBAR_CARDS_TEST_A}|${SWIFTBAR_CARDS_TEST_B}|${OTHER_TEST:-unset}"' _ "$repo")
+rm -f "$XDG_CONFIG_HOME/swiftbar-cards/env"
+if [[ $env_out == "from file|from-env|unset" ]]; then ok "設定ファイルの環境変数"; else ng "設定ファイルの環境変数 ($env_out)"; fi
+
 echo "# weather"
 conf=$XDG_CONFIG_HOME/swiftbar-cards/weather.conf
 mkdir -p "$(dirname "$conf")"
