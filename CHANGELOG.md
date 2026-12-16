@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/delphinus/swiftbar-cards/compare/v1.9.0...v1.10.0) (2026-12-16)
+
+
+### Features
+
+* **nowplaying:** macOS 27.3 のライブアクティビティと重なる表示を外す ([#62](https://github.com/delphinus/swiftbar-cards/issues/62)) ([abc941e](https://github.com/delphinus/swiftbar-cards/commit/abc941ebe85817ee480318e6a25f745fb9384de3))
+
 ## [1.9.0](https://github.com/delphinus/swiftbar-cards/compare/v1.8.1...v1.9.0) (2026-12-16)
 
 
