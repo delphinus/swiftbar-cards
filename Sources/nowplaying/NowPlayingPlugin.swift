@@ -156,7 +156,8 @@ final class NowPlayingPlugin {
     // MARK: - メニュー
 
     private func publishMenu() {
-        let lines = NowPlayingMenu(track: track, artwork: artwork, bpm: tempo.bpm(for: track), sourceLink: sourceLink,
+        let lines = NowPlayingMenu(track: track, artwork: artwork, bpm: tempo.bpm(for: track),
+                                   measuringBPM: tempo.isMeasuring(track), sourceLink: sourceLink,
                                    musicIsRunning: MusicApp.isRunning).lines()
         let output = lines.joined(separator: "\n")
         guard output != lastOutput else { return }
