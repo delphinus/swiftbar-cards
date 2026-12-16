@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/delphinus/swiftbar-cards/compare/v1.10.0...v1.11.0) (2026-12-16)
+
+
+### Features
+
+* **nowplaying:** 自前のライブアクティビティを出せるようにする (SWIFTBAR_CARDS_LIVE_ACTIVITY=app) ([#64](https://github.com/delphinus/swiftbar-cards/issues/64)) ([2f66945](https://github.com/delphinus/swiftbar-cards/commit/2f6694554c758a17b498c4a29d5dabd497887b20))
+
 ## [1.10.0](https://github.com/delphinus/swiftbar-cards/compare/v1.9.0...v1.10.0) (2026-12-16)
 
 
