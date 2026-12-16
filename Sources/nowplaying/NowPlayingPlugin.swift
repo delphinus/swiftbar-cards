@@ -21,6 +21,8 @@ final class NowPlayingPlugin {
     private var sourceLinks: [String: SourceLink?] = [:]
     /// 曲の BPM の推定 (TrackTempo.swift)
     private let tempo = TrackTempo()
+    /// 自前のライブアクティビティへの受け渡し (LiveActivityApp.swift)
+    private let liveActivity = LiveActivityApp()
     /// 前回出したメニュー。同じなら出し直さない
     private var lastOutput = ""
     /// 通知の受け取りの登録。解除するときに要るので持っておく (このプログラムは終了するまで解除しない)
@@ -156,8 +158,12 @@ final class NowPlayingPlugin {
     // MARK: - メニュー
 
     private func publishMenu() {
-        let lines = NowPlayingMenu(track: track, artwork: artwork, bpm: tempo.bpm(for: track),
-                                   measuringBPM: tempo.isMeasuring(track), sourceLink: sourceLink,
+        let bpm = tempo.bpm(for: track)
+        let measuringBPM = tempo.isMeasuring(track)
+        liveActivity.publish(track: track, artwork: artwork, bpm: bpm, measuringBPM: measuringBPM,
+                             sourceLink: sourceLink)
+        let lines = NowPlayingMenu(track: track, artwork: artwork, bpm: bpm,
+                                   measuringBPM: measuringBPM, sourceLink: sourceLink,
                                    musicIsRunning: MusicApp.isRunning).lines()
         let output = lines.joined(separator: "\n")
         guard output != lastOutput else { return }

@@ -83,7 +83,12 @@ struct NowPlayingImages {
     /// - 通常表示: 分かっていれば値、計測中なら「…」。分からなければ置かない
     /// - 縮小表示: 置かない (曲名を優先する)
     /// - 最小表示: 曲名を出さないので、いつも置く (値が分からなければ記号だけ)
+    ///
+    /// 自前のライブアクティビティを出しているとき (LiveActivity.mode が app) は、BPM は
+    /// ライブアクティビティの右側に出ているので、値は置かない。最小表示では、項目が空に
+    /// ならないよう記号だけを置く
     func menuBarBPM(_ level: MenuBarDensity.Level) -> String? {
+        if LiveActivity.mode == .app { return level == .minimal ? "" : nil }
         let value: String? = if let bpm {
             "\(Int(bpm.rounded()))"
         } else if measuringBPM {

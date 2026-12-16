@@ -26,6 +26,7 @@
 // - NowPlayingMenu.swift   メニューの行
 // - NowPlayingImages.swift メニューバーとカードの画像
 // - LiveActivity.swift     Music.app のライブアクティビティがメニューバーに出ているとみなすか
+// - LiveActivityApp.swift  自前のライブアクティビティの .app (Sources/live/) へ曲を渡す
 // - SampleRender.swift     --render (サンプルの曲で描く)
 //
 // SwiftBar のプラグインのフォルダには置かない (実行できるファイルは
