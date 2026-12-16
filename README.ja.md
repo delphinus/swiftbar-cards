@@ -58,6 +58,14 @@ macOS 27.3 からは、Music.app で再生中の曲がライブアクティビ�
 
 システム設定の「メニューバー」で Music のライブアクティビティを切っているときは、SwiftBar に環境変数 `SWIFTBAR_CARDS_LIVE_ACTIVITY=off` を渡すと、macOS 27.3 より前と同じ表示になります (`on` を渡すと、27.3 より前の macOS でもこの表示にします)。ライブアクティビティを切っているかは外から調べられないので、自動では切り替えません。
 
+Music のライブアクティビティには BPM を足せないので、代わりに自前のライブアクティビティを出すこともできます。SwiftBar に `SWIFTBAR_CARDS_LIVE_ACTIVITY=app` を渡すと、`nowplaying` が小さなアプリ (`swiftbar-cards Now Playing`。Dock にもメニューバーにも出ません) を `~/Applications/NowPlayingLive.app` にビルドして使います。閉じているとアートワークと再生中の印、開くとアートワーク・曲名・アーティスト・再生位置・BPM と、前の曲・再生/一時停止・次の曲のボタンを出します。Music のものと二重に出ないよう、システム設定の「メニューバー」→「ライブアクティビティ」で Music を切ってください。メニューバーの `nowplaying` の項目とメニューは `on` と同じです。
+
+- ビルドには macOS 27.3 以降、Xcode 本体 (Command Line Tools だけでは足りません)、Apple Development の証明書が要ります。証明書は、Xcode の設定の「Accounts」で Apple ID にサインインすると作れます (無料のアカウントでよく、有効期間は 1 年)。揃っていなければビルドせず、`on` と同じ表示のままにします。理由は `~/Library/Caches/swiftbar-cards/live-build.log` に書きます。
+- ビルドは 1 分ほどかかるので裏で行い、できたものから使い始めます。更新でソースが変わったときもビルドし直します。
+- ライブアクティビティは再生を始めたときに出します。macOS は Dock に出ないアプリが裏からライブアクティビティを始めることを許さないので、始めるときだけ、アプリが見えないウィンドウを出して一瞬 (0.3 秒ほど) 前面に出ます。そのあいだのキー入力は、前にいたアプリに届かないことがあります。曲が変わっても、一時停止しても出したままにし、停止したとき・Music を終了したときに消します。SwiftBar を終了すると、アプリも消して終わります。
+- 初回にボタンを押したときは、このアプリから Music を操作するのを許可するかを macOS が尋ねます。このアプリは Apple Development で署名するので、ビルドし直しても許可は外れません。
+- 残ったライブアクティビティは `open -n -g ~/Applications/NowPlayingLive.app --args --end` で消せます。
+
 `weather` は現在地を調べるのに位置情報サービスを使います。初回は、`swiftbar-cards` というアプリに位置情報の利用を許可するかを macOS が尋ねます (詳しくは「[設定](#設定)」)。
 
 ## 言語
@@ -156,6 +164,7 @@ place=44116
 ## 開発
 
 - Swift のプログラムは Swift のパッケージの形 (`Package.swift`) にしてあるので、`swift build` やエディタの補完がそのまま使えます。プラグイン自身は SwiftPM を通さず、`swiftc` で直接コンパイルします。
+- 自前のライブアクティビティのアプリ (`Sources/live/`) だけは Xcode のプロジェクトでビルドします。プロジェクトは [XcodeGen](https://github.com/yonaskolb/XcodeGen) の `Sources/live/project.yml` から作ったもので、生成した `NowPlayingLive.xcodeproj` もコミットしてあります (使う人に XcodeGen を要らなくするため)。`project.yml` を変えたら `xcodegen generate` で作り直し、両方をコミットしてください。統合ログの category は `live` です。
 - `tests/smoke.sh` は、Swift のプログラムをビルドし、各プラグインを動かして、メニューバーの行とカードの画像が出るかを確かめます。CI が push のたびに流します。
 - `samples/render.sh` は `docs/images/en/` と `docs/images/ja/` の画像を描き直します。`nowplaying` と `sysmon` は `--render <JSON> <出力先>` で、与えた値から 1 回だけカードを描けます。値は `samples/` にあります。`weather` は `--once` で、メニューを 1 回だけ出して終わります。また `--render-menubar <天気のアイコン> <気温> <降水確率> <出力先>` で、与えた値からメニューバーの項目だけを描けます (通常表示・縮小表示・最小表示を並べた画像に使います)。どれだけ縮めて描くかは `SWIFTBAR_CARDS_COMPACT` で、`nowplaying` のメニューバーをライブアクティビティがあるときの形で描くかは `SWIFTBAR_CARDS_LIVE_ACTIVITY` で決め打ちします (README の画像は `off` で描きます)。
 - リリースは [Semantic Versioning](https://semver.org/lang/ja/) に従い、`vX.Y.Z` のタグを打ちます。版はすべてのプラグインで共通で、ヘッダの `<xbar.version>` に書きます (SwiftBar のプラグインの設定画面に出ます)。そろっているかは `tests/smoke.sh` が確かめます。

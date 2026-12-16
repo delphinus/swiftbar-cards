@@ -54,6 +54,9 @@ after=$(stat -f %m "$listen" 2>/dev/null)
 if [[ -n $after && $before != "$after" ]]; then
 	tccutil reset AudioCapture dev.delphinus.swiftbar-cards.listen >/dev/null 2>&1
 fi
+# SWIFTBAR_CARDS_LIVE_ACTIVITY=app のときだけ、自前のライブアクティビティの .app を裏で
+# ビルドする (scripts/lib.sh の build_live_app)
+build_live_app
 if [[ ! -x $bin ]]; then
 	echo " | sfimage=play.circle"
 	echo "---"

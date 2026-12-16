@@ -10,15 +10,26 @@ import Foundation
 ///
 /// ライブアクティビティはシステム設定の「メニューバー」でアプリごとに切れるが、その設定を
 /// 外から読む手段が見当たらない (com.apple.liveactivitiesd の設定ファイルにも無い)。
-/// そこで macOS のバージョンで決め、SWIFTBAR_CARDS_LIVE_ACTIVITY (on / off) で上書きできるようにする。
-/// Music.app のライブアクティビティを切っているなら off にすると、27.3 より前と同じ表示になる。
+/// そこで macOS のバージョンで決め、SWIFTBAR_CARDS_LIVE_ACTIVITY で上書きできるようにする。
+/// - `on`: Music.app のライブアクティビティが出ているとみなす
+/// - `off`: 出ていないとみなす (27.3 より前と同じ表示)
+/// - `app`: Music.app のものは切ってあり、代わりに自前のライブアクティビティ
+///   (Sources/live/、LiveActivityApp.swift) を出す。メニューバーとメニューは `on` と同じ
 enum LiveActivity {
-    static let isShown: Bool = {
+    enum Mode {
+        case music, app, none
+    }
+
+    static let mode: Mode = {
         switch ProcessInfo.processInfo.environment["SWIFTBAR_CARDS_LIVE_ACTIVITY"]?.lowercased() {
-        case "on": true
-        case "off": false
+        case "on": .music
+        case "off": .none
+        case "app": .app
         default: ProcessInfo.processInfo.isOperatingSystemAtLeast(
-            OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)) ? .music : .none
         }
     }()
+
+    /// ライブアクティビティ (Music.app のものか自前のもの) がメニューバーに出ているとみなすか
+    static var isShown: Bool { mode != .none }
 }
