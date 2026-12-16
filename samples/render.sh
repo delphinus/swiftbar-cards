@@ -20,6 +20,8 @@ export SWIFTBAR_CARDS_LOCATION="35.6812 139.7671"
 radar_location=${RADAR_LOCATION:-$SWIFTBAR_CARDS_LOCATION}
 # メニューバーは縮めずに描く (外部のディスプレイが無い Mac では、何もしないと縮める)
 export SWIFTBAR_CARDS_COMPACT=off
+# nowplaying はアートワーク付きの形で描く (macOS 27.3 以降の Mac で描いても、画像が変わらないように)
+export SWIFTBAR_CARDS_LIVE_ACTIVITY=off
 
 mkdir -p "$work/bin"
 for h in nowplaying sysmon weather; do

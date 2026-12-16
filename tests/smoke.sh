@@ -29,6 +29,9 @@ export SWIFTBAR_CARDS_LOCATION="35.6812 139.7671"
 # メニューバーは縮めずに描く (手元の MacBook で外部のディスプレイが無いと、何もしないと縮める)。
 # 縮めた形は「メニューバーを縮める」で決め打ちして確かめる
 export SWIFTBAR_CARDS_COMPACT=off
+# nowplaying はアートワーク付きの形で描く (何もしないと macOS 27.3 以降はライブアクティビティと
+# 分担する形になる)。分担する形は「ライブアクティビティと分担する」で決め打ちして確かめる
+export SWIFTBAR_CARDS_LIVE_ACTIVITY=off
 mkdir -p "$HOME"
 
 failures=0
@@ -123,6 +126,25 @@ if ((minimal_width < on_width)); then ok "sysmon 最小の形 ($minimal_width < 
 SWIFTBAR_CARDS_COMPACT=minimal "$work/nowplaying" --render "$work/nowplaying.json" "$work/compact-nowplaying-minimal"
 np_width=$(png_width "$work/compact-nowplaying-minimal/menubar-light.png")
 if ((np_width == 36)); then ok "nowplaying 最小の形はアートワークだけ"; else ng "nowplaying 最小の形の幅が 36px でない ($np_width)"; fi
+
+echo "# nowplaying: ライブアクティビティと分担する (SWIFTBAR_CARDS_LIVE_ACTIVITY)"
+# アートワークの代わりに BPM を置く。通常表示は BPM と曲名、縮小表示は曲名だけ、最小表示は BPM だけ。
+# 一時停止中は再生のアイコンだけ
+for c in off on minimal; do
+	SWIFTBAR_CARDS_LIVE_ACTIVITY=on SWIFTBAR_CARDS_COMPACT=$c "$work/nowplaying" --render "$work/nowplaying.json" "$work/la-$c"
+done
+sed 's/"state": "playing"/"state": "paused"/' "$work/nowplaying.json" >"$work/nowplaying-paused.json"
+SWIFTBAR_CARDS_LIVE_ACTIVITY=on "$work/nowplaying" --render "$work/nowplaying-paused.json" "$work/la-paused"
+la_full=$(png_width "$work/la-off/menubar-light.png")
+la_compact=$(png_width "$work/la-on/menubar-light.png")
+la_minimal=$(png_width "$work/la-minimal/menubar-light.png")
+la_paused=$(png_width "$work/la-paused/menubar-light.png")
+classic_full=$(png_width "$work/render-nowplaying-ja/menubar-light.png")
+# 通常表示は、アートワーク (18pt と余白 3pt と間 3pt) を BPM (記号と値) に替えたぶん広い
+if ((la_full > classic_full)); then ok "分担する通常の形は BPM と曲名 ($la_full > $classic_full)"; else ng "分担する通常の形が広くない ($la_full, $classic_full)"; fi
+if ((la_compact < la_full)); then ok "分担する縮めた形 ($la_compact < $la_full)"; else ng "分担する縮めた形が狭くない ($la_compact, $la_full)"; fi
+if ((la_minimal < la_compact && la_minimal != 36)); then ok "分担する最小の形は BPM だけ ($la_minimal)"; else ng "分担する最小の形の幅 ($la_minimal)"; fi
+if ((la_paused < la_minimal)); then ok "分担する一時停止中は再生のアイコンだけ ($la_paused)"; else ng "分担する一時停止中の幅 ($la_paused)"; fi
 
 echo "# weather"
 conf=$XDG_CONFIG_HOME/swiftbar-cards/weather.conf

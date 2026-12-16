@@ -9,6 +9,11 @@ import Shared
 /// 曲が無いときと Music が起動していないときは再生のアイコンだけ。メニュー: アートワーク・
 /// 曲名・アーティスト・アルバム・再生位置のカードと、操作の項目 (操作は画像の中ではクリックした位置を区別できないので文字の
 /// 項目にする)。
+///
+/// Music.app のライブアクティビティがメニューバーに出ているとき (LiveActivity) は、
+/// 重なるものを外す。メニューバーはアートワークの代わりに BPM を置き、一時停止中は
+/// 再生のアイコンだけにする。メニューからは再生・一時停止・次の曲・前の曲を外す
+/// (ライブアクティビティのボタンで操作できる)。
 struct NowPlayingMenu {
     let track: Track
     let artwork: NSImage?
@@ -45,7 +50,7 @@ struct NowPlayingMenu {
         guard musicIsRunning && track.hasTrack && track.isPlaying else {
             return MenuBarDensity.report(plugin: "nowplaying", level: level, wider: 0, narrower: 0)
         }
-        let images = NowPlayingImages(track: track, artwork: nil)
+        let images = NowPlayingImages(track: track, artwork: nil, bpm: bpm, measuringBPM: measuringBPM)
         let width = images.menuBarWidth(level)
         MenuBarDensity.report(plugin: "nowplaying", level: level,
                               wider: level.wider.map { images.menuBarWidth($0) - width } ?? 0,
@@ -58,7 +63,9 @@ struct NowPlayingMenu {
         // 一時停止中は曲名を出さず、アートワークだけにする (最小表示と同じ形)。どの曲で
         // 止まっているかはアートワークで分かり、曲名が消えることで止まっていることも分かる
         let title = track.isPlaying ? images.menuBarTitle(level) : ""
-        let menuBar = SwiftBar.menuBarLine(title: title, image: images.menuBarArtwork(withGap: !title.isEmpty))
+        let menuBar = LiveActivity.isShown
+            ? liveActivityMenuBarLine(images, title: title)
+            : SwiftBar.menuBarLine(title: title, image: images.menuBarArtwork(withGap: !title.isEmpty))
         var card = SwiftBar.imageLine(images.card(dark: isDarkAppearance()))
         if let sourceLink {
             // 動作を付けると、マウスを載せたときにカードが選択の色で塗られる。それでクリック
@@ -69,11 +76,25 @@ struct NowPlayingMenu {
         return [menuBar, "---", card]
     }
 
+    /// ライブアクティビティが出ているときのメニューバー。アートワークはライブアクティビティが
+    /// すぐ左に出しているので、代わりに BPM (ライブアクティビティに無いもの) を曲名の左に
+    /// 置く。SwiftBar は画像を文字の左にしか置けず、文字の中で書式を変えることもできない
+    /// ので、BPM は画像にする。一時停止中は、どの曲かはライブアクティビティで分かるので
+    /// 再生のアイコンだけにする
+    private func liveActivityMenuBarLine(_ images: NowPlayingImages, title: String) -> String {
+        guard track.isPlaying else { return Self.idleIcon }
+        guard let bpm = images.menuBarBPM(level) else { return SwiftBar.menuBarLine(title: title) }
+        let image = images.menuBarBPMImage(bpm, withGap: !title.isEmpty)
+        return title.isEmpty
+            ? SwiftBar.menuBarTemplateImageLine(image)
+            : SwiftBar.menuBarLine(title: title, templateImage: image)
+    }
+
     /// 操作の項目。前の曲に戻る操作は頻度が低いので、⌥ を押している間だけ「次の曲」と
     /// 差し替える (SwiftBar の alternate)。曲があるときは「アーティスト - タイトル」を
-    /// コピーする項目も出す。
+    /// コピーする項目も出す。ライブアクティビティが出ているときは、再生の操作を出さない
     private func controlLines() -> [String] {
-        var lines = [
+        var lines = LiveActivity.isShown ? [] : [
             track.isPlaying
                 ? Self.control(L("一時停止", "Pause"), icon: "pause.circle", command: .playpause)
                 : Self.control(L("再生", "Play"), icon: "play.circle", command: .play),

@@ -15,7 +15,8 @@ struct NowPlayingImages {
     // MARK: - メニューバー
 
     /// メニューバーの曲名を切る幅。メニューバーが狭いとき (MenuBarDensity) は詰め、
-    /// 最小表示では曲名を出さない (アートワークだけにする)
+    /// 最小表示では曲名を出さない (アートワークだけ、ライブアクティビティが出ていれば
+    /// BPM だけにする)
     static func menuBarTitleWidth(_ level: MenuBarDensity.Level) -> CGFloat {
         switch level {
         case .full: 220
@@ -60,17 +61,81 @@ struct NowPlayingImages {
         return String(characters).trimmingCharacters(in: .whitespaces) + "…"
     }
 
-    /// `level` で描いたときの、メニューバーの項目の幅 (アートワークと曲名)。曲名の前は、
-    /// メニューバーのボタンが空ける 3pt とアートワークの右の余白を足したもの
+    /// `level` で描いたときの、メニューバーの項目の幅 (アートワークか BPM と、曲名)。
+    /// 曲名の前は、メニューバーのボタンが空ける 3pt と画像の右の余白を足したもの
     func menuBarWidth(_ level: MenuBarDensity.Level) -> CGFloat {
         let title = menuBarTitle(level)
-        guard !title.isEmpty else { return Self.menuBarArtworkSize }
-        return Self.menuBarArtworkSize + 3 + Self.menuBarArtworkGap + textWidth(title, font: NSFont.menuBarFont(ofSize: 0))
+        let titleWidth = title.isEmpty ? 0 : textWidth(title, font: NSFont.menuBarFont(ofSize: 0))
+        guard LiveActivity.isShown else {
+            guard !title.isEmpty else { return Self.menuBarArtworkSize }
+            return Self.menuBarArtworkSize + 3 + Self.menuBarArtworkGap + titleWidth
+        }
+        guard let bpm = menuBarBPM(level) else { return titleWidth }
+        let badge = Self.menuBarBPMWidth(bpm)
+        return title.isEmpty ? badge : badge + 3 + Self.menuBarArtworkGap + titleWidth
     }
 
-    /// README とテスト用に、メニューバーの見た目 (アートワークと曲名) を 1 枚に描く。
+    // MARK: - メニューバーの BPM (ライブアクティビティが出ているとき)
+
+    /// ライブアクティビティが出ているとき (LiveActivity)、メニューバーでアートワークの
+    /// 代わりに曲名の左に置く BPM の文字。nil なら置かない。空なら記号だけを置く。
+    ///
+    /// - 通常表示: 分かっていれば値、計測中なら「…」。分からなければ置かない
+    /// - 縮小表示: 置かない (曲名を優先する)
+    /// - 最小表示: 曲名を出さないので、いつも置く (値が分からなければ記号だけ)
+    func menuBarBPM(_ level: MenuBarDensity.Level) -> String? {
+        let value: String? = if let bpm {
+            "\(Int(bpm.rounded()))"
+        } else if measuringBPM {
+            "…"
+        } else {
+            nil
+        }
+        switch level {
+        case .full: return value
+        case .compact: return nil
+        case .minimal: return value ?? ""
+        }
+    }
+
+    /// BPM の前に置く記号
+    private static var menuBarBPMIcon: NSImage? {
+        NSImage.symbol("metronome", pointSize: MenuBarLayout.iconPointSize, color: .black)
+    }
+    /// 記号と値の間
+    private static let menuBarBPMSpacing: CGFloat = 2
+
+    private static func menuBarBPMWidth(_ text: String) -> CGFloat {
+        let iconWidth = ceil(menuBarBPMIcon?.size.width ?? 0)
+        guard !text.isEmpty else { return iconWidth }
+        return iconWidth + menuBarBPMSpacing + ceil(textWidth(text, font: MenuBarLayout.font))
+    }
+
+    /// メニューバーの BPM (メトロノームの記号と値)。テンプレート画像として渡すので、黒で描けば
+    /// SwiftBar がメニューバーの地に合わせた色にする。記号と文字の高さは sysmon と同じく
+    /// MenuBarLayout にそろえる。曲名が続くときは、アートワークと同じく右に余白を足す
+    func menuBarBPMImage(_ text: String, withGap: Bool) -> PNGImage {
+        let width = Self.menuBarBPMWidth(text)
+        return PNGImage.draw(width: width + (withGap ? Self.menuBarArtworkGap : 0), height: MenuBarLayout.height) { _ in
+            drawMenuBarBPM(text, color: .black, x: 0)
+        }
+    }
+
+    private func drawMenuBarBPM(_ text: String, color: NSColor, x: CGFloat) {
+        var x = x
+        if let icon = NSImage.symbol("metronome", pointSize: MenuBarLayout.iconPointSize, color: color) {
+            icon.drawUpright(in: MenuBarLayout.iconRect(icon, x: x))
+            x += ceil(icon.size.width) + Self.menuBarBPMSpacing
+        }
+        guard !text.isEmpty else { return }
+        NSAttributedString(string: text, attributes: [.font: MenuBarLayout.font, .foregroundColor: color])
+            .draw(at: CGPoint(x: x, y: MenuBarLayout.textTop))
+    }
+
+    /// README とテスト用に、メニューバーの見た目 (アートワークか BPM と、曲名) を 1 枚に描く。
     /// 実際のメニューバーでは、曲名は SwiftBar が文字として描く。
     func menuBarPreview(dark: Bool) -> PNGImage {
+        if LiveActivity.isShown { return liveActivityMenuBarPreview(dark: dark) }
         let height: CGFloat = 22
         let artSize = Self.menuBarArtworkSize
         let font = NSFont.menuBarFont(ofSize: 0)
@@ -86,6 +151,32 @@ struct NowPlayingImages {
         return PNGImage.draw(width: width, height: height) { context in
             drawArtwork(context, in: CGRect(x: 0, y: (height - artSize) / 2, width: artSize, height: artSize),
                         radius: 3, placeholderColor: NSColor(white: 0.55, alpha: 1), shadow: false)
+            let lineHeight = ceil(font.ascender - font.descender + font.leading)
+            drawText(title, in: CGRect(x: titleX, y: (height - lineHeight) / 2 - 1, width: titleWidth + 1, height: lineHeight),
+                     font: font, color: color)
+        }
+    }
+
+    /// ライブアクティビティが出ているときの `menuBarPreview`。BPM と曲名を並べる。
+    /// 一時停止中は、実際のメニューバーと同じく再生のアイコンだけ
+    private func liveActivityMenuBarPreview(dark: Bool) -> PNGImage {
+        let height = MenuBarLayout.height
+        let font = NSFont.menuBarFont(ofSize: 0)
+        let color = dark ? NSColor(white: 1, alpha: 0.92) : NSColor(white: 0, alpha: 0.85)
+        let level = MenuBarDensity.level("nowplaying")
+        guard track.isPlaying else {
+            let icon = NSImage.symbol("play.circle", pointSize: MenuBarLayout.iconPointSize, color: color)
+            return PNGImage.draw(width: ceil(icon?.size.width ?? 0), height: height) { _ in
+                if let icon { icon.drawUpright(in: MenuBarLayout.iconRect(icon, x: 0)) }
+            }
+        }
+        let title = menuBarTitle(level)
+        let titleWidth = ceil(textWidth(title, font: font))
+        let bpm = menuBarBPM(level)
+        let titleX = bpm.map { Self.menuBarBPMWidth($0) + 3 + Self.menuBarArtworkGap } ?? 0
+        let width = title.isEmpty ? (bpm.map { Self.menuBarBPMWidth($0) } ?? 0) : titleX + titleWidth + 1
+        return PNGImage.draw(width: max(width, 1), height: height) { _ in
+            if let bpm { drawMenuBarBPM(bpm, color: color, x: 0) }
             let lineHeight = ceil(font.ascender - font.descender + font.leading)
             drawText(title, in: CGRect(x: titleX, y: (height - lineHeight) / 2 - 1, width: titleWidth + 1, height: lineHeight),
                      font: font, color: color)

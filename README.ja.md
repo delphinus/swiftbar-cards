@@ -6,7 +6,7 @@
 
 | プラグイン | メニューバー | カード |
 |---|---|---|
-| `nowplaying` | Music.app で再生中の曲のアートワークと曲名 | アートワーク・曲名・アーティスト・アルバム・再生位置・BPM (クリックで曲のページを開く) と、一時停止・次の曲・「アーティスト - タイトル」のコピーの項目 |
+| `nowplaying` | Music.app で再生中の曲のアートワークと曲名 (macOS 27.3 以降はアートワークの代わりに BPM) | アートワーク・曲名・アーティスト・アルバム・再生位置・BPM (クリックで曲のページを開く) と、一時停止・次の曲 (macOS 27.3 より前)・「アーティスト - タイトル」のコピーの項目 |
 | `sysmon` | CPU の推移、メモリ、本体のバッテリーと電池で動いているときの残り時間 (MacBook)、温度 | CPU (使用率・過去 10 分の推移・E / P コア・温度)、メモリ、CPU とメモリを使っているプロセスの上位、バッテリー (MacBook では本体の残量と、充電中か・残り時間・満充電までの時間。Bluetooth 機器の残量も) |
 | `weather` | 今日の天気のアイコン、現在の気温、降水確率、警報の印 | 気象庁のデータによる現在の観測値、今後 24 時間の気温のグラフと天気・降水確率・風、地方の予報、平年値を添えた週間予報 |
 
@@ -54,6 +54,10 @@ SwiftBar の設定で、プラグインのフォルダをクローンした中�
 
 Discogs の API はすべての要求に認証が要るので、Discogs で探すには個人のアクセストークンが要ります。Discogs の Settings → Developers で「Generate new token」を押して作り、トークンだけを `~/.config/swiftbar-cards/discogs.token` に 1 行で書きます (`chmod 600` しておくとよいです)。ファイルが無ければ Discogs は飛ばします。
 
+macOS 27.3 からは、Music.app で再生中の曲がライブアクティビティとしてメニューバーに出ます (閉じているとアートワーク、開くと曲名・アーティスト・再生位置と、前の曲・一時停止・次の曲のボタン)。`nowplaying` はこれと重ならないよう、macOS 27.3 以降では表示を絞ります。メニューバーにはアートワークの代わりに、BPM (メトロノームの記号と値。計測中は「…」) を曲名の左に出します。一時停止中は再生のアイコンだけにします。メニューからは再生・一時停止・次の曲・前の曲の項目を外し、カード・「アーティスト - タイトル」のコピー・「Music を開く」を残します。
+
+システム設定の「メニューバー」で Music のライブアクティビティを切っているときは、SwiftBar に環境変数 `SWIFTBAR_CARDS_LIVE_ACTIVITY=off` を渡すと、macOS 27.3 より前と同じ表示になります (`on` を渡すと、27.3 より前の macOS でもこの表示にします)。ライブアクティビティを切っているかは外から調べられないので、自動では切り替えません。
+
 `weather` は現在地を調べるのに位置情報サービスを使います。初回は、`swiftbar-cards` というアプリに位置情報の利用を許可するかを macOS が尋ねます (詳しくは「[設定](#設定)」)。
 
 ## 言語
@@ -83,7 +87,8 @@ MacBook ではメニューバーのノッチの右側が狭く、収まらない
 | | 項目の間隔 | 10pt | 6pt | 4pt |
 | `weather` | 降水確率 | いつも出す | 30% 以上のときだけ出す | 縮小表示と同じ |
 | | 項目の間隔 | 7pt | 5pt | 縮小表示と同じ |
-| `nowplaying` | 曲名 | 220pt で切る | 100pt で切る | 出さない (アートワークだけ) |
+| `nowplaying` | 曲名 | 220pt で切る | 100pt で切る | 出さない (アートワークだけ。macOS 27.3 以降は BPM だけ) |
+| | BPM (macOS 27.3 以降) | 分かっていれば出す | 出さない | いつも出す (分からなければ記号だけ) |
 
 どの表示でも、次のものは変わりません。
 
@@ -152,7 +157,7 @@ place=44116
 
 - Swift のプログラムは Swift のパッケージの形 (`Package.swift`) にしてあるので、`swift build` やエディタの補完がそのまま使えます。プラグイン自身は SwiftPM を通さず、`swiftc` で直接コンパイルします。
 - `tests/smoke.sh` は、Swift のプログラムをビルドし、各プラグインを動かして、メニューバーの行とカードの画像が出るかを確かめます。CI が push のたびに流します。
-- `samples/render.sh` は `docs/images/en/` と `docs/images/ja/` の画像を描き直します。`nowplaying` と `sysmon` は `--render <JSON> <出力先>` で、与えた値から 1 回だけカードを描けます。値は `samples/` にあります。`weather` は `--once` で、メニューを 1 回だけ出して終わります。また `--render-menubar <天気のアイコン> <気温> <降水確率> <出力先>` で、与えた値からメニューバーの項目だけを描けます (通常表示・縮小表示・最小表示を並べた画像に使います)。どれだけ縮めて描くかは `SWIFTBAR_CARDS_COMPACT` で決め打ちします。
+- `samples/render.sh` は `docs/images/en/` と `docs/images/ja/` の画像を描き直します。`nowplaying` と `sysmon` は `--render <JSON> <出力先>` で、与えた値から 1 回だけカードを描けます。値は `samples/` にあります。`weather` は `--once` で、メニューを 1 回だけ出して終わります。また `--render-menubar <天気のアイコン> <気温> <降水確率> <出力先>` で、与えた値からメニューバーの項目だけを描けます (通常表示・縮小表示・最小表示を並べた画像に使います)。どれだけ縮めて描くかは `SWIFTBAR_CARDS_COMPACT` で、`nowplaying` のメニューバーをライブアクティビティがあるときの形で描くかは `SWIFTBAR_CARDS_LIVE_ACTIVITY` で決め打ちします (README の画像は `off` で描きます)。
 - リリースは [Semantic Versioning](https://semver.org/lang/ja/) に従い、`vX.Y.Z` のタグを打ちます。版はすべてのプラグインで共通で、ヘッダの `<xbar.version>` に書きます (SwiftBar のプラグインの設定画面に出ます)。そろっているかは `tests/smoke.sh` が確かめます。
 - リリースは [release-please](https://github.com/googleapis/release-please) で行います。コミットメッセージは [Conventional Commits](https://www.conventionalcommits.org/ja/) の形 (`feat(nowplaying): ...`、`fix(weather): ...`) で書きます。次のバージョン・`CHANGELOG.md`・ヘッダの `<xbar.version>` を更新したリリース PR が開いたままになり、それをマージするとタグと GitHub Release ができます。バージョンを手で書き換えないでください。
 - 取得や読み込みに失敗したときは、理由を macOS の統合ログに書きます (SwiftBar は常駐型のプラグインの標準エラーを見せないため)。subsystem は `dev.delphinus.swiftbar-cards`、category はプラグインの名前 (`weather`・`sysmon`・`nowplaying`・`locate`・`menubar`) です。`/usr/bin/log show --last 1h --predicate 'subsystem == "dev.delphinus.swiftbar-cards"'` で見られます (zsh では `log` が組み込みコマンドとぶつかるので、フルパスで書きます)。
