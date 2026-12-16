@@ -60,6 +60,12 @@ final class TrackTempo {
         return nil
     }
 
+    /// 再生中の音を拾って BPM を推定しているところなら true。ファイルから推定する曲は
+    /// 0.1 秒ほどで決まるので、そのあいだは計測中とは出さない (出すと一瞬だけちらつく)
+    func isMeasuring(_ track: Track) -> Bool {
+        track.hasTrack && tap != nil && tapTrackID == track.id
+    }
+
     /// 曲や状態が変わったときと、再生中の 5 秒ごとに呼ぶ
     func update(for track: Track) {
         guard track.hasTrack, estimates[track.id] == nil, !failed.contains(track.id) else {

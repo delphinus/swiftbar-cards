@@ -9,6 +9,8 @@ struct NowPlayingImages {
     let artwork: NSImage?
     /// カードの再生位置の下、真ん中に出す BPM。分からなければ出さない
     var bpm: Double?
+    /// BPM を計測しているところなら true。BPM の代わりに「BPM 計測中…」を出す
+    var measuringBPM = false
 
     // MARK: - メニューバー
 
@@ -93,7 +95,8 @@ struct NowPlayingImages {
     // MARK: - カード
 
     /// カード: 左にアートワーク (96pt)、右に曲名 (2 行まで)・アーティスト・アルバム、下に再生位置。
-    /// BPM が分かっていれば、再生位置の経過時間と残り時間の間に出す
+    /// BPM が分かっていれば、再生位置の経過時間と残り時間の間に出す。計測しているあいだは
+    /// そこに「BPM 計測中…」と出す
     func card(dark: Bool) -> PNGImage {
         let width: CGFloat = 320
         let artSize: CGFloat = 96
@@ -157,8 +160,14 @@ struct NowPlayingImages {
         let remainingWidth = ceil(textWidth(remaining, font: font))
         drawText(remaining, in: CGRect(x: width - 2 - remainingWidth, y: top + 6, width: remainingWidth + 1, height: 14),
                  font: font, color: colors.text)
-        if let bpm {
-            let text = "\(Int(bpm.rounded())) BPM"
+        let bpmText: String? = if let bpm {
+            "\(Int(bpm.rounded())) BPM"
+        } else if measuringBPM {
+            L("BPM 計測中…", "Measuring BPM…")
+        } else {
+            nil
+        }
+        if let text = bpmText {
             let bpmWidth = ceil(textWidth(text, font: font))
             drawText(text, in: CGRect(x: (width - bpmWidth) / 2, y: top + 6, width: bpmWidth + 1, height: 14),
                      font: font, color: colors.text)

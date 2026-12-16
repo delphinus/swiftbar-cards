@@ -19,6 +19,8 @@ enum SampleRender {
         var position: Double?
         var duration: Double?
         var bpm: Double?
+        /// true なら BPM の代わりに「BPM 計測中…」を出す
+        var measuringBPM: Bool?
         /// 画像のパス。相対パスは JSON のファイルの場所から辿る
         var artwork: String?
     }
@@ -35,7 +37,8 @@ enum SampleRender {
             NSImage(contentsOf: URL(fileURLWithPath: path, relativeTo: URL(fileURLWithPath: jsonPath).deletingLastPathComponent()))
         }
 
-        let images = NowPlayingImages(track: track, artwork: artwork, bpm: sample.bpm)
+        let images = NowPlayingImages(track: track, artwork: artwork, bpm: sample.bpm,
+                                      measuringBPM: sample.measuringBPM ?? false)
         let directory = URL(fileURLWithPath: outputDirectory, isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
