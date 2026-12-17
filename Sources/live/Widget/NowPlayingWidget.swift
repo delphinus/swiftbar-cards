@@ -159,6 +159,7 @@ struct NowPlayingView: View {
 struct PlaybackProgress: View {
     let state: NowPlayingAttributes.ContentState
     let scale: CGFloat
+    @Environment(\.drawsStaticProgress) private var drawsStaticProgress
 
     var body: some View {
         if let duration = state.duration, duration > 0 {
@@ -182,8 +183,12 @@ struct PlaybackProgress: View {
                     let position = min(max(state.position ?? 0, 0), duration)
                     Text(Self.format(position))
                         .frame(width: 36 * scale, alignment: .leading)
-                    ProgressView(value: position, total: duration)
-                        .modifier(ProgressBarStyle(scale: scale))
+                    if drawsStaticProgress {
+                        StaticProgressBar(fraction: position / duration, scale: scale)
+                    } else {
+                        ProgressView(value: position, total: duration)
+                            .modifier(ProgressBarStyle(scale: scale))
+                    }
                     Text("-" + Self.format(duration - position))
                         .frame(width: 40 * scale, alignment: .trailing)
                 }
@@ -213,6 +218,30 @@ struct ProgressBarStyle: ViewModifier {
             .frame(height: 10 * scale)
             // 引き伸ばすと両端の丸みが潰れるので、カプセル形で切り抜いて丸くする
             .clipShape(Capsule())
+    }
+}
+
+extension EnvironmentValues {
+    /// README の画像を描くとき (samples/liveactivity.swift) は true にする。ImageRenderer は
+    /// ProgressView を描けない (黄色の印になる) ので、同じ形のバーを図形で描く
+    @Entry var drawsStaticProgress = false
+}
+
+/// 図形で描いた再生位置のバー。見た目は ProgressBarStyle をかけた ProgressView に合わせる
+struct StaticProgressBar: View {
+    let fraction: Double
+    let scale: CGFloat
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.2))
+                Capsule().fill(Color.white.opacity(0.75))
+                    .frame(width: geometry.size.width * min(max(fraction, 0), 1))
+            }
+        }
+        .frame(height: 10 * scale)
+        .clipShape(Capsule())
     }
 }
 
