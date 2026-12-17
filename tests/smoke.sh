@@ -352,7 +352,16 @@ fresh_after() { # <番号> <地点>
 	done
 	return 1
 }
-updating_block() { blocks | grep $'\t更新中…' | tail -1 | cut -f1; }
+# 最後の「更新中…」のメニューの番号 (無ければ空)
+updating_block() { blocks | awk -F'\t' 'index($2, "更新中…") == 1 { n = $1 } END { print n }'; }
+# wait_until に渡す条件は関数にする。`wait_until test -n "$(updating_block)"` と書くと、
+# $(…) は呼ぶ前に 1 回だけ展開され、待っているあいだに値が変わっても気付かない
+# <番号> と違う「更新中…」のメニューがあり、<地点> を選んだカードが出ているか
+updating_since() { # <番号> <地点>
+	local u
+	u=$(updating_block)
+	[[ -n $u && $u != "$1" ]] && grep -q 'mappin.circle.fill' <<<"$(blocks | grep $'\t'"$2"' ')"
+}
 printf 'place=東京\nplace=横浜\n' >"$conf"
 "$repo/plugins/weather.sh" select 東京
 SWIFTBAR_CARDS_APPEARANCE=light "$repo/plugins/weather.sh" >"$stream" 2>/dev/null &
@@ -361,8 +370,9 @@ if wait_until grep -qx '~~~' "$stream" && wait_until fresh_after -1 東京; then
 	ok "weather 常駐してメニューを出す"
 else ng "weather 常駐してメニューを出す"; fi
 # 選んだ直後はキャッシュのカードと「更新中…」を出し、取り直したら差し替える
+before=$(updating_block)
 "$repo/plugins/weather.sh" select 横浜
-if wait_until test -n "$(updating_block)" && grep -q 'mappin.circle.fill' <<<"$(blocks | grep $'\t横浜 ')"; then
+if wait_until updating_since "$before" 横浜; then
 	ok "weather 選んだ直後は更新中と出す"
 else ng "weather 選んだ直後は更新中と出す"; fi
 if wait_until fresh_after "$(updating_block)" 横浜; then ok "weather 取り直し終わったら更新中を消す"; else
@@ -371,7 +381,7 @@ if wait_until fresh_after "$(updating_block)" 横浜; then ok "weather 取り直
 fi
 before=$(updating_block)
 "$repo/plugins/weather.sh" refresh-now
-if wait_until test "$(updating_block)" != "$before" && wait_until fresh_after "$(updating_block)" 横浜; then
+if wait_until updating_since "$before" 横浜 && wait_until fresh_after "$(updating_block)" 横浜; then
 	ok "weather 今すぐ更新"
 else ng "weather 今すぐ更新"; fi
 kill "$weather_pid" 2>/dev/null || true
