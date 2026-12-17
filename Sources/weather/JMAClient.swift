@@ -40,9 +40,14 @@ struct JMAClient {
     /// 「無い」(404) と「取れなかった」を分けたいとき (地図のタイル) に使う
     func response(_ path: String) async -> (data: Data?, status: Int) {
         guard let url = URL(string: path, relativeTo: Self.base) else { return (nil, 0) }
+        if let fixtures = HTTPFixtures.replay {
+            return fixtures.response(for: url)
+        }
         do {
             let (data, response) = try await session.data(from: url)
-            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 200 { HTTPFixtures.record?.save(data, for: url) }
+            return (data, status)
         } catch {
             logger.error("取得に失敗: \(path, privacy: .public): \(error.localizedDescription, privacy: .public)")
             return (nil, 0)
@@ -64,5 +69,41 @@ struct JMAClient {
         case "460040": "460100" // 奄美地方 → 鹿児島県
         default: office
         }
+    }
+}
+
+/// 試験で使う、取ったものの写し。気象庁などのサーバへの取得は CI のマシン (海外) からだと
+/// 遅いか途切れることがあり、試験が待ち時間を超えて失敗していた。そこで一度録ったものを
+/// tests/fixtures/http に置き、試験ではそれを返す。
+///
+/// - `SWIFTBAR_CARDS_HTTP_FIXTURES=<フォルダ>`: 通信せず、`<フォルダ>/<ホスト>/<パス>` の
+///   ファイルを返す。無ければ 404 とみなす
+/// - `SWIFTBAR_CARDS_HTTP_RECORD=<フォルダ>`: 通信して、取れたもの (200) を同じ形で書き出す
+///
+/// どちらも試験用で、利用者が設定するものではない
+struct HTTPFixtures {
+    let folder: URL
+
+    static let replay = from("SWIFTBAR_CARDS_HTTP_FIXTURES")
+    static let record = from("SWIFTBAR_CARDS_HTTP_RECORD")
+
+    private static func from(_ name: String) -> HTTPFixtures? {
+        guard let path = ProcessInfo.processInfo.environment[name], !path.isEmpty else { return nil }
+        return HTTPFixtures(folder: URL(fileURLWithPath: path))
+    }
+
+    func file(for url: URL) -> URL {
+        folder.appendingPathComponent(url.host ?? "_").appendingPathComponent(url.path)
+    }
+
+    func response(for url: URL) -> (data: Data?, status: Int) {
+        guard let data = try? Data(contentsOf: file(for: url)) else { return (nil, 404) }
+        return (data, 200)
+    }
+
+    func save(_ data: Data, for url: URL) {
+        let file = file(for: url)
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: file, options: .atomic)
     }
 }

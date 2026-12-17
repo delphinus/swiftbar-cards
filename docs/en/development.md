@@ -10,6 +10,8 @@
 ## Tests and images
 
 - `tests/smoke.sh` builds the Swift programs, runs each plugin, and checks that the menu bar line and the card image come out. CI runs it on every push.
+  - The data `weather` fetches from JMA, GSI, and the Cabinet Office comes from a recording in `tests/fixtures/http`, and "now" is set to the time of the recording. Fetching from JMA on the CI machines can be slow or cut off, which made the tests for the streaming plugin time out. Set `SWIFTBAR_CARDS_LIVE_HTTP=1` to fetch the real data instead.
+  - After adding locations or tests that fetch data not in the recording, record it again with `tests/record-fixtures.sh` (see [tests/fixtures](../../tests/fixtures/README.md), in Japanese).
 - `samples/render.sh` redraws the images in `docs/images/en/` and `docs/images/ja/`.
   - `nowplaying` and `sysmon` can draw a card once from given values with `--render <JSON> <output directory>`; the values are in `samples/`.
   - `weather` prints its menu once and exits with `--once`, and draws only the menu bar item from given values with `--render-menubar <weather icon> <temperature> <chance of rain> <output directory>` (used for the image comparing the full, compact and minimal layouts).

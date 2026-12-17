@@ -213,7 +213,7 @@ final class WeatherPlugin {
         if showCachedFirst, let card = PlaceCard.read(cache.card(station: station, dark: dark)) {
             publish(menu.lines(card: card, radar: radarCards[radarKey(station, dark: dark)], office: station.office, updating: true))
         }
-        let now = Date().timeIntervalSince1970
+        let now = JapanTime.now
         let minHeight = minimumHeight(state, dark: dark)
         // 雨雲の地図のタイルは、予報と並べて取る
         async let radarCard = makeRadar(station, dark: dark, fetch: fetch)

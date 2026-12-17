@@ -5,8 +5,9 @@
 #   tests/smoke.sh [出力先]
 #
 # 描いた画像は出力先 (既定は ./smoke-out) に PNG で置く。HOME を一時ディレクトリに
-# するので、手元のキャッシュや設定ファイルには触らない。weather は気象庁のデータを
-# 実際に取りに行く。
+# するので、手元のキャッシュや設定ファイルには触らない。weather が取りに行く気象庁・
+# 国土地理院・内閣府のデータは、tests/fixtures/http に録ったものを使う
+# (tests/record-fixtures.sh で録り直す)。SWIFTBAR_CARDS_LIVE_HTTP=1 なら実際に取りに行く。
 
 set -euo pipefail
 
@@ -33,6 +34,14 @@ export SWIFTBAR_CARDS_COMPACT=off
 # 分担する形になる)。分担する形は「ライブアクティビティと分担する」で決め打ちして確かめる
 export SWIFTBAR_CARDS_LIVE_ACTIVITY=off
 mkdir -p "$HOME"
+# 取りに行くデータは録ったものにし、「今」も録った時刻にする (Sources/weather/JMAClient.swift の
+# HTTPFixtures)。CI のマシンから気象庁への取得は遅いか途切れることがあり、常駐の試験が
+# 待ち時間を超えて失敗していた
+if [[ -z ${SWIFTBAR_CARDS_HTTP_RECORD:-} && -z ${SWIFTBAR_CARDS_LIVE_HTTP:-} ]]; then
+	export SWIFTBAR_CARDS_HTTP_FIXTURES=$repo/tests/fixtures/http
+	SWIFTBAR_CARDS_NOW=$(cat "$repo/tests/fixtures/now")
+	export SWIFTBAR_CARDS_NOW
+fi
 
 failures=0
 ok() { echo "ok - $*"; }
