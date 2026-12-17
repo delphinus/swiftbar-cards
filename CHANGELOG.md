@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/delphinus/swiftbar-cards/compare/v1.12.1...v1.13.0) (2026-12-17)
+
+
+### Features
+
+* 自前のライブアクティビティを出しているとき nowplaying は曲名だけにする ([#70](https://github.com/delphinus/swiftbar-cards/issues/70)) ([098f84a](https://github.com/delphinus/swiftbar-cards/commit/098f84ab6d4350e01500ec4c24d2b1bd0c17ab70))
+
 ## [1.12.1](https://github.com/delphinus/swiftbar-cards/compare/v1.12.0...v1.12.1) (2026-12-17)
 
 
