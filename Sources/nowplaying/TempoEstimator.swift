@@ -95,6 +95,20 @@ enum TempoEstimator {
         return Estimate(bpm: group.map(\.bpm).reduce(0, +) / Double(group.count), confidence: best.confidence)
     }
 
+    /// 推定の多数決。互いに 2% 以内のものをまとめ、数のいちばん多いもの (同じ数なら確からしさの
+    /// 和が大きいもの) の平均を返す。イントロやブレイクで半分の速さが続いても、拍のある
+    /// 部分のほうが長ければそちらになる
+    static func majority(_ estimates: [Estimate]) -> Double? {
+        func group(_ e: Estimate) -> [Estimate] { estimates.filter { abs($0.bpm / e.bpm - 1) < 0.02 } }
+        func rank(_ e: Estimate) -> (Int, Double) {
+            let g = group(e)
+            return (g.count, g.map(\.confidence).reduce(0, +))
+        }
+        guard let best = estimates.max(by: { rank($0) < rank($1) }) else { return nil }
+        let g = group(best)
+        return g.map(\.bpm).reduce(0, +) / Double(g.count)
+    }
+
     /// ファイルの `start` 秒目から `length` 秒を、`sampleRate` のモノラルにして読む
     private static func read(_ file: AVAudioFile, from start: Double, length: Double) throws -> [Float] {
         let inFormat = file.processingFormat
