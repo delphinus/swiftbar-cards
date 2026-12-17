@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/delphinus/swiftbar-cards/compare/v1.12.0...v1.12.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* ライブアクティビティのアートワークを鮮明にする ([#68](https://github.com/delphinus/swiftbar-cards/issues/68)) ([c771cbb](https://github.com/delphinus/swiftbar-cards/commit/c771cbbbd3c5b1e869da9aecea175464df7c0fbc))
+
 ## [1.12.0](https://github.com/delphinus/swiftbar-cards/compare/v1.11.0...v1.12.0) (2026-12-17)
 
 
