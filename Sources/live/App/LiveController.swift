@@ -20,6 +20,7 @@ struct PlayerState: Decodable {
     var bpm: Double?
     var measuringBPM: Bool
     var artwork: Data?
+    var artworkFile: String?
     var link: String?
 
     var isPlaying: Bool { state == "playing" }
@@ -28,7 +29,7 @@ struct PlayerState: Decodable {
     var content: NowPlayingAttributes.ContentState {
         var content = NowPlayingAttributes.ContentState(
             title: title, artist: artist, album: album, isPlaying: isPlaying, bpm: bpm, measuringBPM: measuringBPM,
-            artwork: artwork, startedAt: nil, position: position, duration: duration, hasLink: link != nil)
+            artwork: artwork, artworkFile: artworkFile, startedAt: nil, position: position, duration: duration, hasLink: link != nil)
         if isPlaying, let position {
             content.startedAt = Date().addingTimeInterval(-position)
             content.position = nil
