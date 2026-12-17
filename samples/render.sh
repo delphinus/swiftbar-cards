@@ -35,6 +35,15 @@ swift "$repo/samples/artwork.swift" "$work/artwork.png"
 # 曲は言語ごとに用意した架空のもの (日本語は samples/nowplaying.ja.json)
 sed "s#\"artwork.png\"#\"$work/artwork.png\"#" "$repo/samples/nowplaying.json" >"$work/nowplaying-en.json"
 sed "s#\"artwork.png\"#\"$work/artwork.png\"#" "$repo/samples/nowplaying.ja.json" >"$work/nowplaying-ja.json"
+# 自前のライブアクティビティ: Widget のビューを同じ曲で描く。Widget の @main は外して
+# samples/liveactivity.swift の main を使う
+sed 's/^@main$//' "$repo/Sources/live/Widget/NowPlayingWidget.swift" >"$work/widget.swift"
+swiftc -parse-as-library -suppress-warnings -o "$work/bin/liveactivity" \
+	"$repo"/Sources/live/Common/*.swift "$work/widget.swift" "$repo/samples/liveactivity.swift"
+for l in ja en; do
+	mkdir -p "$out/$l"
+	"$work/bin/liveactivity" "$work/artwork.png" "$work/nowplaying-$l.json" "$out/$l/liveactivity.png"
+done
 for l in ja en; do
 	export SWIFTBAR_CARDS_LANG=$l
 	mkdir -p "$out/$l"
