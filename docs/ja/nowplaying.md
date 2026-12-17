@@ -21,8 +21,8 @@ Discogs の API はすべての要求に認証が要るので、Discogs で探�
 カードの再生位置の下には、曲の BPM を出します。タグに BPM が入っていない曲も多いので、音から推定します。
 
 - 手元にファイルがある曲はファイルを読みます。
-- Apple Music や iCloud ミュージックライブラリの曲は、再生中の Music.app の音を Core Audio の process tap (macOS 14.2 以降) で拾って推定します。拾うのは Music.app の音だけで、BPM が決まるまで (たいてい 15 秒ほど) です。そのあいだ、カードには BPM の代わりに「BPM 計測中…」と出します。
-- 推定した値は `~/Library/Caches/swiftbar-nowplaying/tempo.json` に覚えておき、同じ曲では推定し直しません。
+- Apple Music や iCloud ミュージックライブラリの曲は、再生中の Music.app の音を Core Audio の process tap (macOS 14.2 以降) で拾って推定します。拾うのは Music.app の音だけで、再生を始めてから 90 秒までです。10 秒たつと 5 秒ごとに推定し、それまでの推定の多数決をその時点の値として出します (最初の 10 秒は「BPM 計測中…」)。90 秒たったら多数決で決めます。イントロやブレイクでは半分の速さに聞こえることが多いので、すぐには決めません。
+- 推定した値は `~/Library/Caches/swiftbar-nowplaying/tempo-v2.json` に覚えておき、同じ曲では推定し直しません。
 - 推定できなかった曲は、Music.app の BPM の欄に値があればそれを出します。
 - 速さの倍と半分は区別しにくいので、85 と 170 のような曲は 60〜200 BPM のうち 130 に近いほうを出します。
 - `nowplaying.sh --bpm <音のファイル>` で、ファイルの BPM を推定して確かめられます。

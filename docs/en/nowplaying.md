@@ -21,8 +21,8 @@ The Discogs API requires authentication for every request, so searching Discogs 
 Below the playback position, the card shows the track's BPM. Many tracks have no BPM tag, so it is estimated from the audio.
 
 - For tracks with a local file, `nowplaying` reads the file.
-- For Apple Music and iCloud Music Library tracks, it captures Music.app's output with a Core Audio process tap (macOS 14.2 or later) while the track plays. It captures only Music.app, and only until the BPM settles (usually about 15 seconds); meanwhile the card shows "Measuring BPM…" in place of the BPM.
-- Estimates are kept in `~/Library/Caches/swiftbar-nowplaying/tempo.json`, so a track is estimated only once.
+- For Apple Music and iCloud Music Library tracks, it captures Music.app's output with a Core Audio process tap (macOS 14.2 or later) while the track plays. It captures only Music.app, and only for the first 90 seconds of playback. After 10 seconds, it estimates every 5 seconds and shows the majority of the estimates so far ("Measuring BPM…" for the first 10 seconds). At 90 seconds, the majority becomes the BPM. Intros and breakdowns often sound like half the tempo, so the BPM is not settled right away.
+- Estimates are kept in `~/Library/Caches/swiftbar-nowplaying/tempo-v2.json`, so a track is estimated only once.
 - If a track cannot be estimated, the BPM field in Music.app is shown instead, if set.
 - Double and half tempo are hard to tell apart, so for a track like 85/170 it shows whichever is closer to 130 within 60–200 BPM.
 - `nowplaying.sh --bpm <audio file>` estimates the BPM of a file, for checking.
