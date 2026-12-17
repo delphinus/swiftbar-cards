@@ -8,6 +8,9 @@ on:
 
 jobs:
   smoke:
+    # リリース PR (release-please) が変えるのは CHANGELOG と版数だけなので飛ばす。
+    # 版数の試験は、マージした後の main で流れる
+    if: github.head_ref != 'release-please--branches--main'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

@@ -78,10 +78,18 @@ count=$(grep -c . <<<"$versions" || true)
 if [[ $count == 1 && $versions =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then ok "version $versions"; else ng "プラグインの版がそろっていない: $(tr "\n" " " <<<"$versions")"; fi
 
 echo "# ビルド"
+# 互いに独立しているので並列にビルドし、結果は名前の順に出す (CI の時間の半分近くを
+# 占めていた)
+build_names=() build_pids=()
 for main in "$repo"/Sources/*/main.swift; do
 	dir=$(dirname "$main")
 	name=$(basename "$dir")
-	if swiftc -O -o "$work/$name" "$repo"/Sources/Shared/*.swift "$dir"/*.swift 2>"$work/$name.log"; then ok "build $name"; else
+	swiftc -O -o "$work/$name" "$repo"/Sources/Shared/*.swift "$dir"/*.swift 2>"$work/$name.log" &
+	build_names+=("$name") build_pids+=($!)
+done
+for i in "${!build_names[@]}"; do
+	name=${build_names[$i]}
+	if wait "${build_pids[$i]}"; then ok "build $name"; else
 		cat "$work/$name.log"
 		ng "build $name"
 	fi
