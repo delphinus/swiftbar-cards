@@ -5,6 +5,16 @@ import Foundation
 enum JapanTime {
     static let timeZone = TimeZone(identifier: "Asia/Tokyo")!
 
+    /// 今の UNIX 時刻。試験で録ったデータ (HTTPFixtures) を使うときは、録った時刻に
+    /// 決め打ちする (`SWIFTBAR_CARDS_NOW`。UNIX 時刻)。予報やアメダスは今との比較で
+    /// 出すものを決めるので、そうしないと録ったデータが古くなるほど描かれるものが減る
+    static var now: Double {
+        if let text = ProcessInfo.processInfo.environment["SWIFTBAR_CARDS_NOW"], let value = Double(text) {
+            return value
+        }
+        return Date().timeIntervalSince1970
+    }
+
     static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone

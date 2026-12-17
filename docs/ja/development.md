@@ -10,6 +10,8 @@
 ## 試験と画像
 
 - `tests/smoke.sh` は、Swift のプログラムをビルドし、各プラグインを動かして、メニューバーの行とカードの画像が出るかを確かめます。CI が push のたびに流します。
+  - `weather` が取りに行く気象庁・国土地理院・内閣府のデータは、`tests/fixtures/http` に録ったものを使い、「今」も録った時刻にします。CI のマシンから気象庁への取得は遅いか途切れることがあり、常駐の試験が待ち時間を超えて失敗していたためです。実際に取りに行くときは `SWIFTBAR_CARDS_LIVE_HTTP=1` を付けます。
+  - 地点や試験を足して、録ったものに無いデータを取るようになったら、`tests/record-fixtures.sh` で録り直します (「[tests/fixtures](../../tests/fixtures/README.md)」)。
 - `samples/render.sh` は `docs/images/en/` と `docs/images/ja/` の画像を描き直します。
   - `nowplaying` と `sysmon` は `--render <JSON> <出力先>` で、与えた値から 1 回だけカードを描けます。値は `samples/` にあります。
   - `weather` は `--once` で、メニューを 1 回だけ出して終わります。また `--render-menubar <天気のアイコン> <気温> <降水確率> <出力先>` で、与えた値からメニューバーの項目だけを描けます (通常表示・縮小表示・最小表示を並べた画像に使います)。
