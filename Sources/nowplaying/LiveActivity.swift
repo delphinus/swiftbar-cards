@@ -14,7 +14,8 @@ import Foundation
 /// - `on`: Music.app のライブアクティビティが出ているとみなす
 /// - `off`: 出ていないとみなす (27.3 より前と同じ表示)
 /// - `app`: Music.app のものは切ってあり、代わりに自前のライブアクティビティ
-///   (Sources/live/、LiveActivityApp.swift) を出す。メニューバーとメニューは `on` と同じ
+///   (Sources/live/、LiveActivityApp.swift) を出す。曲があるあいだ、メニューバーは再生中の
+///   曲名だけでメニューは付けない (一時停止中・最小表示では項目ごと出さない)
 enum LiveActivity {
     enum Mode {
         case music, app, none

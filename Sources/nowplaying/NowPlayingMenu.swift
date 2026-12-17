@@ -14,6 +14,11 @@ import Shared
 /// 重なるものを外す。メニューバーはアートワークの代わりに BPM を置き、一時停止中は
 /// 再生のアイコンだけにする。メニューからは再生・一時停止・次の曲・前の曲を外す
 /// (ライブアクティビティのボタンで操作できる)。
+///
+/// 自前のライブアクティビティを出しているとき (LiveActivity.mode が app) は、曲がある
+/// あいだ (ライブアクティビティが出ているあいだ) メニューバーの項目を曲名だけにし、
+/// メニューは付けない。アートワーク・BPM・操作・コピー・曲のページは、どれもライブ
+/// アクティビティにある。曲名を出さないとき (一時停止中・最小表示) は項目ごと出さない。
 struct NowPlayingMenu {
     let track: Track
     let artwork: NSImage?
@@ -29,6 +34,9 @@ struct NowPlayingMenu {
         reportExtraWidth()
         guard musicIsRunning else {
             return [Self.idleIcon, "---", Self.openMusic]
+        }
+        if LiveActivity.mode == .app && track.hasTrack {
+            return liveActivityAppLines()
         }
         var lines: [String] = []
         if track.hasTrack {
@@ -90,6 +98,19 @@ struct NowPlayingMenu {
             : SwiftBar.menuBarLine(title: title, templateImage: image)
     }
 
+    /// 自前のライブアクティビティが出ているときの中身。曲名だけでメニューは付けない。
+    /// 曲名を出さないなら (一時停止中・最小表示) 項目ごと出さない (SwiftBar は中身が空なら
+    /// 項目を消す)。
+    ///
+    /// 曲名をクリックすると Music.app を開く。SwiftBar は、項目に動作が付いていればメニューを
+    /// 出さずにその動作をする。付けないと、中身が無くても「Updated … Ago」だけのメニューが出た
+    private func liveActivityAppLines() -> [String] {
+        guard track.isPlaying else { return [] }
+        let title = NowPlayingImages(track: track, artwork: nil, bpm: bpm, measuringBPM: measuringBPM)
+            .menuBarTitle(level)
+        return title.isEmpty ? [] : [SwiftBar.menuBarLine(title: title) + " href=\(Self.musicAppURL)"]
+    }
+
     /// 操作の項目。前の曲に戻る操作は頻度が低いので、⌥ を押している間だけ「次の曲」と
     /// 差し替える (SwiftBar の alternate)。曲があるときは「アーティスト - タイトル」を
     /// コピーする項目も出す。ライブアクティビティが出ているときは、再生の操作を出さない
@@ -133,8 +154,9 @@ struct NowPlayingMenu {
     }()
 
     /// .app の場所を href に渡すと、SwiftBar がそれを開く (Music.app を起動する)
+    private static let musicAppURL = "file:///System/Applications/Music.app"
     private static let openMusic = L("Music を開く", "Open Music")
-        + " | sfimage=arrow.up.forward.circle href=file:///System/Applications/Music.app"
+        + " | sfimage=arrow.up.forward.circle href=\(musicAppURL)"
 
     /// 再生中の曲の「アーティスト - タイトル」をクリップボードにコピーする項目。クリックすると、
     /// SwiftBar がこのプラグインを `copy` の引数で起動し直す (main.swift)。
