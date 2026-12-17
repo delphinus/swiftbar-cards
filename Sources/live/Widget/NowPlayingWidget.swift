@@ -25,11 +25,11 @@ struct NowPlayingLiveActivity: Widget {
                     NowPlayingView(state: context.state)
                 }
             } compactLeading: {
-                ArtworkView(data: context.state.artwork, size: 20, radius: 4)
+                ArtworkView(state: context.state, size: 20, radius: 4)
             } compactTrailing: {
                 CompactTrailing(state: context.state)
             } minimal: {
-                ArtworkView(data: context.state.artwork, size: 20, radius: 4)
+                ArtworkView(state: context.state, size: 20, radius: 4)
             }
         }
     }
@@ -113,7 +113,7 @@ struct NowPlayingView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12 * k) {
-            ArtworkView(data: state.artwork, size: 56 * k, radius: 8 * k)
+            ArtworkView(state: state, size: 56 * k, radius: 8 * k)
             VStack(alignment: .leading, spacing: 2 * k) {
                 Text(state.title)
                     .font(.system(size: 15 * k, weight: .semibold))
@@ -242,14 +242,50 @@ struct BPMLabel: View {
 }
 
 struct ArtworkView: View {
-    let data: Data?
+    let state: NowPlayingAttributes.ContentState
     let size: CGFloat
     let radius: CGFloat
 
+    /// 大きいアートワークのフォルダ。Extension はサンドボックスの中で動き、ホームの
+    /// フォルダがコンテナに置き換わるので、本当のホームは passwd で調べる
+    private static let artworkDir: URL? = {
+        guard let home = getpwuid(getuid())?.pointee.pw_dir else { return nil }
+        return URL(fileURLWithPath: String(cString: home))
+            .appendingPathComponent("Library/Caches/swiftbar-cards/live-artwork")
+    }()
+
+    /// 表示の大きさ (pt) × 倍率のピクセル数に描き直す。大きいまま渡すと、閉じているときの
+    /// 小さい枠では描かれず灰色になる。点の大きさは表示の大きさにして、Retina 用の画像として扱わせる
+    private static func fitted(_ image: NSImage, _ size: CGFloat, scale: CGFloat) -> NSImage {
+        let pixels = Int((size * scale).rounded())
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
+                                            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        else { return image }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        NSGraphicsContext.current?.imageInterpolation = .high
+        image.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        let fitted = NSImage(size: NSSize(width: size, height: size))
+        fitted.addRepresentation(bitmap)
+        return fitted
+    }
+
+    private var image: NSImage? {
+        if let name = state.artworkFile, let dir = Self.artworkDir,
+           let image = NSImage(contentsOf: dir.appendingPathComponent(name)) {
+            return image
+        }
+        return state.artwork.flatMap { NSImage(data: $0) }
+    }
+
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
         Group {
-            if let data, let image = NSImage(data: data) {
-                Image(nsImage: image)
+            if let image {
+                Image(nsImage: Self.fitted(image, size, scale: displayScale))
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {

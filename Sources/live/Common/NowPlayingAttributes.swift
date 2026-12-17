@@ -7,6 +7,7 @@ struct NowPlayingAttributes: ActivityAttributes {
     ///
     /// JSON にした大きさは 4,096 バイトまで (ActivityKit の制限)。アートワークは小さな
     /// JPEG にして入れる (nowplaying の LiveActivityApp.swift が 2,000 バイトに収める)。
+    /// 小さいと粗く見えるので、大きいものはファイルに置き、その名前を `artworkFile` で渡す。
     struct ContentState: Codable, Hashable {
         var title: String
         var artist: String
@@ -18,6 +19,9 @@ struct NowPlayingAttributes: ActivityAttributes {
         var measuringBPM: Bool
         /// アートワーク (JPEG)
         var artwork: Data?
+        /// 大きいアートワーク (JPEG) のファイル名。~/Library/Caches/swiftbar-cards/live-artwork/
+        /// に置いてある。読めなければ `artwork` を使う
+        var artworkFile: String?
         /// 再生中なら、曲の頭を再生していたはずの時刻 (今 − 再生位置)。再生位置のバーを
         /// Widget の側で進めるのに使う。一時停止中は nil
         var startedAt: Date?

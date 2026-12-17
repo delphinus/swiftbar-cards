@@ -48,6 +48,9 @@ targets:
       path: Widget/Widget.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # 大きいアートワークを nowplaying から受け取るフォルダだけ読めるようにする
+        com.apple.security.temporary-exception.files.home-relative-path.read-only:
+          - /Library/Caches/swiftbar-cards/live-artwork/
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.delphinus.swiftbar-cards.live.widget
