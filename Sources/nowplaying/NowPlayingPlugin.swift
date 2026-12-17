@@ -23,8 +23,9 @@ final class NowPlayingPlugin {
     private let tempo = TrackTempo()
     /// 自前のライブアクティビティへの受け渡し (LiveActivityApp.swift)
     private let liveActivity = LiveActivityApp()
-    /// 前回出したメニュー。同じなら出し直さない
-    private var lastOutput = ""
+    /// 前回出したメニュー。同じなら出し直さない。まだ出していなければ nil (中身が空でも
+    /// 1 回は出す。出さないと、SwiftBar は起動し直す前の項目を薄くしたまま残す)
+    private var lastOutput: String?
     /// 通知の受け取りの登録。解除するときに要るので持っておく (このプログラムは終了するまで解除しない)
     private var observers: [NSObjectProtocol] = []
 
@@ -51,7 +52,7 @@ final class NowPlayingPlugin {
         observers.append(distributed.addObserver(forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
                                                  object: nil, queue: .main) { [weak self] _ in
             // 曲は同じでも色が変わるので、前回と同じかどうかを見ずに出す
-            self?.lastOutput = ""
+            self?.lastOutput = nil
             self?.publishMenu()
         })
 
