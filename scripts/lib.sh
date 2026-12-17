@@ -4,6 +4,37 @@
 
 cards_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
+# 設定ファイル (~/.config/swiftbar-cards/env) に書いた環境変数を読む。SwiftBar には、
+# 利用者がプラグインに環境変数を渡す画面が無い (プラグインのヘッダの
+# swiftbar.environment は既定値の宣言で、変える UI は無い) ので、ここで読む。
+#
+# 1 行に NAME=value を 1 つ書く。# で始まる行と空行は読み飛ばし、値の前後の空白と、
+# 値を囲む引用符 (" か ') は外す。受け付けるのは SWIFTBAR_CARDS_ で始まる名前だけで、
+# SwiftBar の環境で既に渡されている変数は書き換えない (環境のほうを優先する)。
+# XDG_CONFIG_HOME があれば、~/.config の代わりにそこを見る (weather.conf と同じ)。
+#   load_env_file
+load_env_file() {
+	local file=${XDG_CONFIG_HOME:-$HOME/.config}/swiftbar-cards/env line name value
+	[[ -r $file ]] || return 0
+	while IFS= read -r line || [[ -n $line ]]; do
+		line=${line%$'\r'}
+		[[ $line =~ ^[[:space:]]*(#|$) ]] && continue
+		if [[ ! $line =~ ^[[:space:]]*(SWIFTBAR_CARDS_[A-Z0-9_]+)[[:space:]]*=(.*)$ ]]; then
+			continue
+		fi
+		name=${BASH_REMATCH[1]}
+		value=${BASH_REMATCH[2]}
+		value=${value#"${value%%[![:space:]]*}"}
+		value=${value%"${value##*[![:space:]]}"}
+		if [[ $value =~ ^\"(.*)\"$ || $value =~ ^\'(.*)\'$ ]]; then
+			value=${BASH_REMATCH[1]}
+		fi
+		[[ -n ${!name+set} ]] && continue
+		export "$name=$value"
+	done <"$file"
+}
+load_env_file
+
 # Swift のプログラムをビルドする。Sources/Shared と Sources/<名前> の *.swift を
 # まとめて swiftc に渡す (SwiftPM を通さないので、初回も数秒で済む)。ソースの
 # どれかがバイナリより新しいときだけビルドし直す。

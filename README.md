@@ -117,6 +117,12 @@ To choose one regardless of all this, set `SWIFTBAR_CARDS_COMPACT` for SwiftBar:
 
 ## Configuration
 
+The settings that this README describes as environment variables for SwiftBar (the ones starting with `SWIFTBAR_CARDS_`) can also be written in `~/.config/swiftbar-cards/env`, because SwiftBar has no screen for choosing the environment variables passed to a plugin. Write one `NAME=value` per line (lines starting with `#` are skipped). A variable passed in SwiftBar's environment takes precedence. After editing the file, restart the plugins (for example with Refresh All in SwiftBar's menu) to apply it.
+
+```ini
+SWIFTBAR_CARDS_LIVE_ACTIVITY=app
+```
+
 `weather` shows the weather at the AMeDAS station (one that observes temperature) nearest to your current location, found through macOS Location Services. SwiftBar itself cannot use Location Services, so the plugin builds a small app that only reads the location (`swiftbar-cards`, which appears neither in the Dock nor in the menu bar) under `~/Library/Caches/swiftbar-weather/`. The first time, macOS asks whether this app may use your location. The location is checked again every 10 minutes. When access is not allowed or the location is unavailable, the plugin shows Tokyo and says why in the menu.
 
 To add other locations, write names of AMeDAS stations (in Japanese, as listed on the [JMA AMeDAS page](https://www.jma.go.jp/bosai/amedas/)) to `~/.config/swiftbar-cards/weather.conf`:

@@ -117,6 +117,12 @@ MacBook ではメニューバーのノッチの右側が狭く、収まらない
 
 ## 設定
 
+この README で「SwiftBar に環境変数を渡す」と書いている設定 (`SWIFTBAR_CARDS_` で始まるもの) は、`~/.config/swiftbar-cards/env` に書いておくこともできます。SwiftBar には、プラグインに渡す環境変数を利用者が決める画面が無いためです。1 行に 1 つ、`名前=値` の形で書きます (`#` で始まる行は読み飛ばします)。SwiftBar から環境変数で渡したときは、そちらを優先します。書き換えたあとは、SwiftBar のメニューの「Refresh All」などでプラグインを起動し直すと反映されます。
+
+```ini
+SWIFTBAR_CARDS_LIVE_ACTIVITY=app
+```
+
 `weather` は、現在地にいちばん近い (気温を観測している) アメダスの観測点の天気を表示します。現在地は macOS の位置情報サービスで調べます。SwiftBar 自身は位置情報を使えないので、位置情報を読むだけの小さなアプリ (`swiftbar-cards`。Dock にもメニューバーにも出ません) を `~/Library/Caches/swiftbar-weather/` に作って使います。初回は、このアプリに位置情報の利用を許可するかを macOS が尋ねます。現在地は 10 分ごとに調べ直します。許可されていないときや取得できないときは東京を表示し、メニューに理由を出します。
 
 ほかの地点も見るには、アメダスの観測点の名前 ([気象庁のアメダスのページ](https://www.jma.go.jp/bosai/amedas/)に出ているもの) を `~/.config/swiftbar-cards/weather.conf` に書きます。
