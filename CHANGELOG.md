@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/delphinus/swiftbar-cards/compare/v1.11.0...v1.12.0) (2026-12-17)
+
+
+### Features
+
+* 環境変数を設定ファイル (~/.config/swiftbar-cards/env) に書けるようにする ([#66](https://github.com/delphinus/swiftbar-cards/issues/66)) ([eddb442](https://github.com/delphinus/swiftbar-cards/commit/eddb442390c990aacd8953e4843064b907c60a1c))
+
 ## [1.11.0](https://github.com/delphinus/swiftbar-cards/compare/v1.10.0...v1.11.0) (2026-12-16)
 
 
