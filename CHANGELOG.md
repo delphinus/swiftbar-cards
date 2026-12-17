@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/delphinus/swiftbar-cards/compare/v1.13.0...v1.13.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **nowplaying:** 再生中の音から推定する BPM を 90 秒の多数決で決める ([#74](https://github.com/delphinus/swiftbar-cards/issues/74)) ([5b7f1cb](https://github.com/delphinus/swiftbar-cards/commit/5b7f1cbf445b59d52c2cf3882322bea3113323ff))
+
 ## [1.13.0](https://github.com/delphinus/swiftbar-cards/compare/v1.12.1...v1.13.0) (2026-12-17)
 
 
