@@ -8,7 +8,8 @@ import AVFoundation
 /// 2. その自己相関を取る。拍の間隔だけずらしたところで山になる。
 /// 3. 60〜200 BPM の候補ごとに、その間隔と 2 倍・4 倍・半分の間隔の山の高さを足して
 ///    点数を付け、速さの事前分布 (130 BPM を中心にした対数正規分布) を掛けて選ぶ。
-///    倍・半分の取り違え (85 と 170 など) は事前分布で決まる。
+///    倍・半分の取り違え (85 と 170 など) は事前分布で決まる。ハードコアなどのジャンルでは
+///    中心を 175 にする (centerBPM(genre:))。
 /// 4. 選んだ間隔の 8 倍・4 倍…の近くで自己相関の山を探し、頂点を放物線で補間して
 ///    割り戻す。遠い山ほど 1 フレームの誤差が割り戻したあとで小さくなるので、0.1 BPM ほどの精度になる。
 ///
@@ -21,6 +22,27 @@ enum TempoEstimator {
     /// 立ち上がりの強さを 1 秒に何個並べるか (約 86)
     private static var frameRate: Double { sampleRate / Double(hop) }
 
+    /// 事前分布の既定の中心
+    static let defaultCenterBPM = 130.0
+
+    /// ジャンルの名前に含まれていたら事前分布の中心を変える語 (小文字で比べる) と、その中心。
+    ///
+    /// 130 を中心にすると、87.5 と 175 の重みの差は 1 割ほどしかない。ハードコアや DnB は
+    /// 2 拍で一回りする刻みが強く、自己相関では半分の速さのほうが高く出やすいので、その差では
+    /// 足りず、170〜180 の曲が 85〜90 と出ていた (2026-12 に Hardcore の 23 曲中 2 曲)。
+    /// 中心を 175 にすると、87.5 の重みは 175 の半分ほどになる。
+    /// トランス (120〜140 が多い) は既定の 130 のままでよい。
+    private static let genreCenters: [(keywords: [String], center: Double)] = [
+        (["hardcore", "ハードコア", "gabber", "drum & bass", "drum and bass", "drum'n'bass", "drum n bass",
+          "dnb", "jungle", "ジャングル", "ドラムンベース"], 175),
+    ]
+
+    /// 曲のジャンルに合わせた事前分布の中心。表に無いジャンル (空も含む) は既定の 130
+    static func centerBPM(genre: String) -> Double {
+        let name = genre.lowercased()
+        return genreCenters.first { $0.keywords.contains(where: name.contains) }?.center ?? defaultCenterBPM
+    }
+
     struct Estimate {
         let bpm: Double
         /// 1 位の点数と、1 位の ±4% の外での最高点との比。大きいほど確か
@@ -28,7 +50,7 @@ enum TempoEstimator {
     }
 
     /// `samples` は `sampleRate` のモノラル。8 秒より短ければ nil
-    static func estimate(samples: [Float], minBPM: Double = 60, maxBPM: Double = 200, centerBPM: Double = 130) -> Estimate? {
+    static func estimate(samples: [Float], minBPM: Double = 60, maxBPM: Double = 200, centerBPM: Double = defaultCenterBPM) -> Estimate? {
         let envelope = onsetEnvelope(samples)
         guard envelope.count > Int(frameRate * 8) else { return nil }
         let acf = autocorrelation(envelope, maxLag: Int(frameRate * 60 / minBPM * 2) + 2)
@@ -77,7 +99,7 @@ enum TempoEstimator {
     /// 音のファイルから推定する。イントロやブレイクに拍が無い曲があるので、曲の 1/4・1/2・3/4 の
     /// 位置から 30 秒ずつ読んでそれぞれ推定し、互いに 2% 以内で揃った数がいちばん多いものを選ぶ。
     /// 揃ったものが無ければ、確かさがいちばん高いもの
-    static func estimate(fileURL: URL) throws -> Estimate? {
+    static func estimate(fileURL: URL, centerBPM: Double = defaultCenterBPM) throws -> Estimate? {
         let file = try AVAudioFile(forReading: fileURL)
         let duration = Double(file.length) / file.processingFormat.sampleRate
         let length = min(30, duration)
@@ -86,7 +108,7 @@ enum TempoEstimator {
             ? [0.25, 0.5, 0.75].map { min(max(0, duration * $0 - length / 2), duration - length) }
             : [0]
         let estimates = try starts.compactMap { start in
-            try estimate(samples: read(file, from: start, length: length))
+            try estimate(samples: read(file, from: start, length: length), centerBPM: centerBPM)
         }
         func agreeing(_ e: Estimate) -> [Estimate] { estimates.filter { abs($0.bpm / e.bpm - 1) < 0.02 } }
         guard let best = estimates.max(by: { (agreeing($0).count, $0.confidence) < (agreeing($1).count, $1.confidence) })

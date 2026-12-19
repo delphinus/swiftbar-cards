@@ -12,6 +12,8 @@ struct Track {
     var name = ""
     var artist = ""
     var album = ""
+    /// Music.app のジャンルの欄の値。BPM を推定するときの手掛かりにする
+    var genre = ""
     /// 再生位置 (秒)
     var position: Double?
     /// 曲の長さ (秒)

@@ -126,6 +126,18 @@ for b in 128 140 174; do
 		ng "BPM $b の推定が $got"
 	fi
 done
+# この音の 180 は半分の 90 と推定される (samples/beat.swift)。ジャンルが Hardcore なら 180 と出る。
+# Hardcore でも 128・140 は倍にならない
+for case in "180 90" "180 180 Hardcore" "174 174 Hardcore" "140 140 Hardcore" "128 128 Hardcore"; do
+	read -r b want genre <<<"$case"
+	[[ -f $work/beat-$b.wav ]] || swift "$repo/samples/beat.swift" "$b" "$work/beat-$b.wav"
+	got=$("$work/nowplaying" --bpm ${genre:+--genre "$genre"} "$work/beat-$b.wav" | cut -f1)
+	if awk -v g="$got" -v b="$want" 'BEGIN { exit !(g != "" && g - b <= 1 && b - g <= 1) }'; then
+		ok "BPM $b (${genre:-ジャンル無し}) → $got"
+	else
+		ng "BPM $b (${genre:-ジャンル無し}) の推定が $got ($want を期待)"
+	fi
+done
 
 echo "# メニューバーを縮める (SWIFTBAR_CARDS_COMPACT)"
 # 外部のディスプレイが無いときに縮めた形は、縮めない形より幅が狭い。CI の仮想マシンには
