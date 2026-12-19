@@ -59,10 +59,7 @@ struct NowPlayingMenu {
             return MenuBarDensity.report(plugin: "nowplaying", level: level, wider: 0, narrower: 0)
         }
         let images = NowPlayingImages(track: track, artwork: nil, bpm: bpm, measuringBPM: measuringBPM)
-        let width = images.menuBarWidth(level)
-        MenuBarDensity.report(plugin: "nowplaying", level: level,
-                              wider: level.wider.map { images.menuBarWidth($0) - width } ?? 0,
-                              narrower: level.narrower.map { width - images.menuBarWidth($0) } ?? 0)
+        MenuBarDensity.report(plugin: "nowplaying", level: level, width: images.menuBarWidth)
     }
 
     /// メニューバーの画像とカード
