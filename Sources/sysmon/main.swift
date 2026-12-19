@@ -86,12 +86,9 @@ let drawingThread = Thread {
             let menuBar = SystemMenuBar(snapshot: snapshot, level: level)
             let light = menuBar.render(dark: false)
             // 1 段戻したときに増える幅と、1 段縮めたときに減る幅を、縮めるかを決める側に伝える
-            func width(_ level: MenuBarDensity.Level?) -> CGFloat {
-                level.map { SystemMenuBar(snapshot: snapshot, level: $0).render(dark: false).size.width } ?? light.size.width
+            MenuBarDensity.report(plugin: "sysmon", level: level) { other in
+                other == level ? light.size.width : SystemMenuBar(snapshot: snapshot, level: other).render(dark: false).size.width
             }
-            MenuBarDensity.report(plugin: "sysmon", level: level,
-                                  wider: width(level.wider) - light.size.width,
-                                  narrower: light.size.width - width(level.narrower))
             let card = SystemCard(snapshot: snapshot, dark: isDarkAppearance())
             SwiftBar.replaceMenu(with: [
                 SwiftBar.menuBarImageLine(light: light, dark: menuBar.render(dark: true)) + (padsMenuBarLine ? " " : ""),

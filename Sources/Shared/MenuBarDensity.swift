@@ -69,6 +69,25 @@ public enum MenuBarDensity {
 
     nonisolated(unsafe) private static var lastLogged: (value: Level, source: String)?
 
+    /// `width` (描き方ごとの項目の幅) から、1 段戻したときに増える幅と 1 段縮めたときに
+    /// 減る幅を出して `report` する。
+    ///
+    /// 減る幅は、幅が実際に減る段まで先を見て出す。1 段縮めても幅が変わらない (曲名が
+    /// 縮小表示の幅に収まっている nowplaying の通常表示など) ときに 0 と報告すると、
+    /// 決める側はそれ以上縮められないとみなし、最小表示まで縮めれば収まるのに隠れた
+    /// ままになる。決める側は 1 段ずつ縮めるので、幅の変わらない段を経て次の段まで縮める
+    public static func report(plugin: String, level: Level, width: (Level) -> CGFloat) {
+        let current = width(level)
+        var narrower: CGFloat = 0
+        var next = level.narrower
+        while let step = next {
+            narrower = current - width(step)
+            if narrower > 0 { break }
+            next = step.narrower
+        }
+        report(plugin: plugin, level: level, wider: level.wider.map { width($0) - current } ?? 0, narrower: max(0, narrower))
+    }
+
     /// 1 段戻したときに増える幅 (`wider`) と、1 段縮めたときに減る幅 (`narrower`) を、
     /// 決める側 (swiftbar-cards.app) に伝える。戻せない (通常表示) なら `wider` は 0、
     /// それ以上縮められないなら `narrower` は 0 にする。描くたびに呼んでよい (変わったとき
