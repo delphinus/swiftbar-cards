@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.2](https://github.com/delphinus/swiftbar-cards/compare/v1.13.1...v1.13.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* 1 段縮めても幅が変わらない段を越えて縮められるようにする ([#78](https://github.com/delphinus/swiftbar-cards/issues/78)) ([80c4b42](https://github.com/delphinus/swiftbar-cards/commit/80c4b4221b546b94514c089b1f5692ac7c7e26f3))
+
 ## [1.13.1](https://github.com/delphinus/swiftbar-cards/compare/v1.13.0...v1.13.1) (2026-12-17)
 
 
