@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.3](https://github.com/delphinus/swiftbar-cards/compare/v1.13.2...v1.13.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **nowplaying:** ハードコアや DnB の BPM が半分の速さに出ないよう、ジャンルで倍と半分の選び方を変える ([#80](https://github.com/delphinus/swiftbar-cards/issues/80)) ([3b89a50](https://github.com/delphinus/swiftbar-cards/commit/3b89a50ee48c84c1c019ecdb8457d3b010d1b4c1))
+
 ## [1.13.2](https://github.com/delphinus/swiftbar-cards/compare/v1.13.1...v1.13.2) (2026-12-19)
 
 
