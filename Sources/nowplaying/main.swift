@@ -41,11 +41,18 @@ let arguments = CommandLine.arguments
 if arguments.count == 4, arguments[1] == "--render" {
     SampleRender.run(jsonPath: arguments[2], outputDirectory: arguments[3])
 }
-// `--bpm <音のファイル>...` で、ファイルの BPM を推定して出す (テストと確認用)
+// `--bpm [--genre <ジャンル>] <音のファイル>...` で、ファイルの BPM を推定して出す (テストと確認用)。
+// ジャンルを渡すと、Music.app の曲と同じく倍と半分のどちらを採るかをそれで決める
 if arguments.count >= 3, arguments[1] == "--bpm" {
-    for path in arguments.dropFirst(2) {
+    var paths = Array(arguments.dropFirst(2))
+    var centerBPM = TempoEstimator.defaultCenterBPM
+    if paths.count >= 3, paths[0] == "--genre" {
+        centerBPM = TempoEstimator.centerBPM(genre: paths[1])
+        paths.removeFirst(2)
+    }
+    for path in paths {
         do {
-            guard let estimate = try TempoEstimator.estimate(fileURL: URL(fileURLWithPath: path)) else {
+            guard let estimate = try TempoEstimator.estimate(fileURL: URL(fileURLWithPath: path), centerBPM: centerBPM) else {
                 exitWithError("BPM を推定できない: \(path)")
             }
             print(String(format: "%.1f\t%@", estimate.bpm, path))

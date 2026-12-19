@@ -19,18 +19,22 @@ import Shared
 ///   られなかった (半分の速さでも確からしさが高いことがある)。
 /// - 推定できなかった曲は、Music.app の BPM の欄の値があればそれを使う。欄の値は
 ///   推定より後回しにする (どれも 120 のような仮の値が入っていることがあるため)。
+/// - どちらの推定も、倍と半分のどちらを採るかを曲のジャンルで変える
+///   (TempoEstimator.centerBPM(genre:))。
 ///
-/// 推定した値は ~/Library/Caches/swiftbar-nowplaying/tempo-v2.json に書き、同じ曲が
-/// またかかったときは推定し直さない。以前の tempo.json は、再生中の音から前の決め方で
-/// 決めた値に半分の速さが混じっているので捨てる (ファイルのある曲は 0.1 秒で推定し直せる)。
+/// 推定した値は ~/Library/Caches/swiftbar-nowplaying/tempo-v3.json に書き、同じ曲が
+/// またかかったときは推定し直さない。以前の tempo.json と tempo-v2.json は捨てる。
+/// tempo.json は再生中の音から前の決め方で決めた値に、tempo-v2.json はジャンルを見ずに
+/// 決めた値に、半分の速さが混じっている (ファイルのある曲は 0.1 秒で推定し直せる)。
 ///
 /// メインスレッドから呼ぶ (NowPlayingPlugin が通知とタイマーから呼ぶ)。
 final class TrackTempo {
     private static let logger = makeLogger("nowplaying")
     private static let cacheURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Caches/swiftbar-nowplaying/tempo-v2.json")
-    private static let oldCacheURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Caches/swiftbar-nowplaying/tempo.json")
+        .appendingPathComponent("Library/Caches/swiftbar-nowplaying/tempo-v3.json")
+    private static let oldCacheURLs = ["tempo.json", "tempo-v2.json"].map {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/swiftbar-nowplaying/\($0)")
+    }
     /// 拾った音で推定を始めるまでに貯める長さ (秒)
     private static let minimumSeconds = 10.0
     /// これだけ拾ったら多数決で決める (秒)
@@ -59,7 +63,7 @@ final class TrackTempo {
 
     init() {
         MusicListener.removeLeftovers()
-        try? FileManager.default.removeItem(at: Self.oldCacheURL)
+        for url in Self.oldCacheURLs { try? FileManager.default.removeItem(at: url) }
         if let data = try? Data(contentsOf: Self.cacheURL),
            let saved = try? JSONDecoder().decode([String: Double].self, from: data) {
             estimates = saved
@@ -92,7 +96,7 @@ final class TrackTempo {
         }
         if let fileURL = track.fileURL, !fileFailed.contains(track.id) {
             stopTap()
-            analyze(fileURL, trackID: track.id)
+            analyze(fileURL, trackID: track.id, centerBPM: TempoEstimator.centerBPM(genre: track.genre))
         } else if track.isPlaying {
             listen(to: track)
         } else {
@@ -119,14 +123,14 @@ final class TrackTempo {
 
     // MARK: - ファイルから
 
-    private func analyze(_ url: URL, trackID: String) {
+    private func analyze(_ url: URL, trackID: String, centerBPM: Double) {
         guard !analyzing.contains(trackID) else { return }
         analyzing.insert(trackID)
         Task { @MainActor [weak self] in
             // 読むのと計算するのはメインスレッドの外で行う
             let estimate = await Task.detached(priority: .utility) { () -> TempoEstimator.Estimate? in
                 do {
-                    return try TempoEstimator.estimate(fileURL: url)
+                    return try TempoEstimator.estimate(fileURL: url, centerBPM: centerBPM)
                 } catch {
                     Self.logger.error("BPM を推定するファイルを読めない: \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
                     return nil
@@ -162,7 +166,8 @@ final class TrackTempo {
         let received = tap.receivedSeconds
         guard received >= Self.minimumSeconds else { return }
         // 直近の 30 秒で推定し、それまでの推定の多数決をその時点の値にする
-        if let estimate = TempoEstimator.estimate(samples: tap.samples(last: 30)) {
+        if let estimate = TempoEstimator.estimate(samples: tap.samples(last: 30),
+                                                  centerBPM: TempoEstimator.centerBPM(genre: track.genre)) {
             tapEstimates.append(estimate)
         }
         let majority = TempoEstimator.majority(tapEstimates)
