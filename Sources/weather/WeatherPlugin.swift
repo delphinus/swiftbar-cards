@@ -58,6 +58,9 @@ final class WeatherPlugin {
     private var lastLocation: CurrentLocation?
     /// 前回の更新での、現在地に当たる観測点と現在地の状態
     private var lastHereSignature = ""
+    /// 取り直しに失敗したときの、早めのやり直し (`scheduleRetry`)
+    private var retryTask: Task<Void, Never>?
+    private var retryCount = 0
     /// 地点 (`Place.Station.cacheKey`) → 最後に取り直した時刻 (UNIX 時刻)。選んでいない
     /// 地点のカードは取り直さずに描き直すことがあり、カードの更新時刻では取り直した
     /// 時刻が分からないので、別に覚えておく
@@ -222,6 +225,7 @@ final class WeatherPlugin {
             return publish(WeatherMenu.noDataLines())
         }
         let radar = await radarCard
+        if fetch { scheduleRetry(failed: maker.isStale(station)) }
         // 1 段戻したときに増える幅と、1 段縮めたときに減る幅を、縮めるかを決める側に伝える。
         // 最小表示は縮小表示と同じに描くので、縮小表示から縮めても減らない
         if let extra = card.menuBarExtraWidth {
@@ -242,6 +246,23 @@ final class WeatherPlugin {
             selectedCard = redrawn
         }
         publish(menu.lines(card: selectedCard, radar: radar, office: station.office, updating: false))
+    }
+
+    /// 取り直しに失敗したら、10 分ごとの取り直しを待たずに 30 秒・1 分・2 分・4 分後に
+    /// やり直す。スリープから戻った直後はネットワークがまだつながっておらず、取り直しに
+    /// 失敗して、前の晩のデータのまま 10 分残っていた。成功したら回数を戻す。
+    private func scheduleRetry(failed: Bool) {
+        retryTask?.cancel()
+        retryTask = nil
+        guard failed else { retryCount = 0; return }
+        guard retryCount < 4 else { return }
+        let delay = 30.0 * Double(1 << retryCount)
+        retryCount += 1
+        retryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.enqueue(.update(forceLocate: false))
+        }
     }
 
     /// カードを描く。`fetch` でなくても、キャッシュに予報が無ければ取り直す
