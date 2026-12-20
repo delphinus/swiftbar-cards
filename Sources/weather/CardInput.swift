@@ -44,7 +44,8 @@ typealias TimedValue = (t: Double, value: Double)
 
 /// 今後 24 時間の気温のグラフに使う値
 struct TemperatureGraph {
-    let current: Double?
+    /// 今の観測値と、それを観測した時刻
+    let current: TimedValue?
     /// 過去の観測値
     let pastPoints: [TimedValue]
     /// 予報

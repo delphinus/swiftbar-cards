@@ -181,7 +181,8 @@ struct WeatherReport {
         }.sorted { $0.t < $1.t }
         // 今の値は、上の観測値と同じ全観測点の最新値を使う。時系列の正時の値は最大で
         // 59 分古く、時系列のファイルが取れなかったときはさらに古くなる
-        let current = currentTemperature ?? past.last?.value
+        let current = currentTemperature.flatMap { value in JapanTime.epoch(latestTime).map { (t: $0, value: value) } }
+            ?? past.last
 
         let pointTimes = point.timeDefines ?? topLevelPointTimes
         let forecastPoints = (point.temperature ?? []).enumerated().compactMap { i, temperature -> TimedValue? in

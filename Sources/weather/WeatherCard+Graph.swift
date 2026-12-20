@@ -41,8 +41,12 @@ extension WeatherCard {
         pen.text(L("今後 24 時間", "Next 24 hours"), x: pad, y: top, size: 11, color: colors.secondary)
 
         // 線: 実線は今の観測値と、今より後の予報。破線は前日の観測値を 24 時間ずらしたもの
+        // 観測値は、観測から 1 時間以内のときだけ今の位置に置く。スリープから戻った直後に
+        // 取り直せなかったとき、前の晩の観測値 (10°C) を朝の今の位置に置いてしまい、
+        // 予報の最高気温 (7°C) より高い気温から下がっていくように見えた
+        let current = graph.current.flatMap { input.now - $0.t <= hour ? $0.value : nil }
         var solid: [TimedValue] = []
-        if let current = graph.current { solid.append((input.now, current)) }
+        if let current { solid.append((input.now, current)) }
         solid += graph.forecastPoints.filter { $0.t > input.now }
         let dotted = graph.pastPoints.map { (t: $0.t + 24 * hour, value: $0.value) }
 
@@ -52,7 +56,7 @@ extension WeatherCard {
 
         drawGrid(pen, scale)
         drawLines(context, scale, solid: solid, dotted: dotted)
-        drawMarks(pen, scale, solid: solid, hasCurrent: graph.current != nil)
+        drawMarks(pen, scale, solid: solid, hasCurrent: current != nil)
 
         // 下に時刻・天気のアイコン・降水確率・風
         let hourY = plot.maxY + 8

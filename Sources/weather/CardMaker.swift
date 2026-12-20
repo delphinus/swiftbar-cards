@@ -31,6 +31,9 @@ final class CardMaker {
         self.telops = telops
     }
 
+    /// 前回の取り直しに失敗して、前に取れたデータしか無いか
+    func isStale(_ station: Place.Station) -> Bool { staleStations.contains(station.cacheKey) }
+
     /// 地点のデータを取り直す
     func fetch(_ station: Place.Station, now: Double) async {
         var stale = false
