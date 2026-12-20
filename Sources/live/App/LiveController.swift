@@ -56,6 +56,13 @@ final class LiveController {
     /// 始めるのに失敗したら、これだけ (秒) 試し直さない。始めるたびに前面に出るので、
     /// 失敗し続けたときに 5 秒ごとにフォーカスを奪わないように
     private static let retryInterval: TimeInterval = 300
+    /// 知らせを受けてから読みに行くまで待つ時間 (秒)。曲が変わると、nowplaying は曲の情報・
+    /// 曲のページ・BPM を 0.4 秒ほどのあいだに続けて書く。そのたびに更新すると、macOS が
+    /// Widget Extension に描かせ直し (1 回 0.5〜0.7 秒)、描き直しが重なって表示が切り替わるまで
+    /// 2〜3 秒かかった。続けて届いた知らせは、最後の知らせからこれだけ待ってまとめて 1 回にする
+    private static let coalesceDelay: TimeInterval = 0.3
+    /// 知らせが続いても、最初の知らせからこれ以上は待たない (秒)
+    private static let coalesceLimit: TimeInterval = 1
 
     private var activity: NowPlayingActivity?
     private var lastContent: NowPlayingAttributes.ContentState?
@@ -65,6 +72,9 @@ final class LiveController {
     /// 利用者がライブアクティビティを閉じたときの曲。曲が変わるまでは始め直さない
     private var dismissedTrackID: String?
     private var observers: [NSObjectProtocol] = []
+    /// まとめて読みに行く予定と、まとめ始めた時刻
+    private var pendingReload: DispatchWorkItem?
+    private var pendingSince: Date?
 
     func run(arguments: [String]) {
         if arguments.contains("--end") {
@@ -86,7 +96,7 @@ final class LiveController {
 
         observers.append(DistributedNotificationCenter.default().addObserver(
             forName: Self.notification, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.reload() }
+                MainActor.assumeIsolated { self?.scheduleReload() }
             })
         // ライブアクティビティのボタン (MusicIntents.swift) から
         observers.append(NotificationCenter.default.addObserver(
@@ -104,6 +114,25 @@ final class LiveController {
     }
 
     // MARK: - 状態のファイル
+
+    /// 続けて届いた知らせをまとめてから読みに行く (`coalesceDelay`)
+    private func scheduleReload() {
+        let now = Date()
+        let since = pendingSince ?? now
+        pendingSince = since
+        pendingReload?.cancel()
+        let delay = max(0, min(Self.coalesceDelay, since.addingTimeInterval(Self.coalesceLimit).timeIntervalSince(now)))
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.pendingReload = nil
+                self.pendingSince = nil
+                self.reload()
+            }
+        }
+        pendingReload = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
 
     private func reload() {
         guard let data = try? Data(contentsOf: Self.stateFile) else { return }
