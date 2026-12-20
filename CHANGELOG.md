@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.4](https://github.com/delphinus/swiftbar-cards/compare/v1.13.3...v1.13.4) (2026-12-20)
+
+
+### Bug Fixes
+
+* **weather:** 古い観測値を今の位置に置かず、取り直しに失敗したら早めにやり直す ([#82](https://github.com/delphinus/swiftbar-cards/issues/82)) ([9ade62a](https://github.com/delphinus/swiftbar-cards/commit/9ade62a13b201592162f2070e8c8f7194183e62d))
+
 ## [1.13.3](https://github.com/delphinus/swiftbar-cards/compare/v1.13.2...v1.13.3) (2026-12-19)
 
 
