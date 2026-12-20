@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.5](https://github.com/delphinus/swiftbar-cards/compare/v1.13.4...v1.13.5) (2026-12-20)
+
+
+### Bug Fixes
+
+* **nowplaying:** 曲が変わったときのライブアクティビティの更新をまとめ、表示の切り替わりを速くする ([#84](https://github.com/delphinus/swiftbar-cards/issues/84)) ([1e4e91d](https://github.com/delphinus/swiftbar-cards/commit/1e4e91dc7ce7a512010023a0c83a809d10c2ac95))
+
 ## [1.13.4](https://github.com/delphinus/swiftbar-cards/compare/v1.13.3...v1.13.4) (2026-12-20)
 
 
