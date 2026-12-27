@@ -91,16 +91,26 @@ public enum MenuBarDensity {
     /// 1 段戻したときに増える幅 (`wider`) と、1 段縮めたときに減る幅 (`narrower`) を、
     /// 決める側 (swiftbar-cards.app) に伝える。戻せない (通常表示) なら `wider` は 0、
     /// それ以上縮められないなら `narrower` は 0 にする。描くたびに呼んでよい (変わったとき
-    /// だけ書く)。`plugin` はファイル名に使う
+    /// だけ書く)。`plugin` はファイル名に使う。
+    ///
+    /// 決める側は、1 時間より古い報告を止めたプラグインのものとみなして使わない。値が
+    /// 変わらないまま動いているプラグインが外れないよう、10 分たったら更新時刻だけを
+    /// 新しくする (中身を書き直すとフォルダの変化として全部のプラグインに届くため)
     public static func report(plugin: String, level: Level, wider: CGFloat, narrower: CGFloat) {
         guard override == nil else { return }
         func points(_ width: CGFloat) -> Int { Int(ceil(max(0, width))) }
         let line = "\(level.name) \(points(wider)) \(points(narrower))"
-        guard reported[plugin] != line else { return }
+        let file = folder.appendingPathComponent("menubar-extra-\(plugin)")
+        // ファイルが無いか時刻を読めなければ、書き直す
+        if reported[plugin] == line,
+           let date = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date {
+            guard Date().timeIntervalSince(date) >= 600 else { return }
+            if (try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)) != nil { return }
+        }
         reported[plugin] = line
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try (line + "\n").write(to: folder.appendingPathComponent("menubar-extra-\(plugin)"), atomically: true, encoding: .utf8)
+            try (line + "\n").write(to: file, atomically: true, encoding: .utf8)
         } catch {
             makeLogger("menubar").error("書けない: \(error.localizedDescription, privacy: .public)")
         }

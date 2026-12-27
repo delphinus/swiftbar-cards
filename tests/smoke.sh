@@ -179,6 +179,20 @@ SWIFTBAR_CARDS_LIVE_ACTIVITY=app SWIFTBAR_CARDS_COMPACT=off "$work/nowplaying" -
 la_app=$(png_width "$work/la-app/menubar-light.png")
 if ((la_app < la_full)); then ok "自前のライブアクティビティのときは曲名だけ ($la_app < $la_full)"; else ng "自前のライブアクティビティのときの幅 ($la_app, $la_full)"; fi
 
+echo "# 曲名の縮め方と、幅の報告 (tests/unit)"
+# nowplaying の main.swift の代わりに tests/unit/main.swift を入れてビルドする
+unit_sources=("$repo"/Sources/Shared/*.swift "$repo/tests/unit/main.swift")
+for src in "$repo"/Sources/nowplaying/*.swift; do
+	[[ $src == */main.swift ]] || unit_sources+=("$src")
+done
+if swiftc -suppress-warnings -o "$work/unit" "${unit_sources[@]}" 2>"$work/unit.log"; then
+	# 幅の報告は、SWIFTBAR_CARDS_COMPACT で決め打ちしていると書かれないので外す
+	if env -u SWIFTBAR_CARDS_COMPACT SWIFTBAR_CARDS_LIVE_ACTIVITY=app "$work/unit"; then ok "unit"; else ng "unit"; fi
+else
+	cat "$work/unit.log"
+	ng "build unit"
+fi
+
 echo "# 設定ファイルの環境変数 (~/.config/swiftbar-cards/env)"
 # SWIFTBAR_CARDS_ で始まる名前だけを読み、環境で渡されている変数は書き換えない
 mkdir -p "$XDG_CONFIG_HOME/swiftbar-cards"

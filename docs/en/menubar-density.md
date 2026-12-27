@@ -23,8 +23,10 @@ On a MacBook, the menu bar has little room to the right of the notch, and macOS 
 | | Gaps between parts | 10pt | 6pt | 4pt |
 | `weather` | Chance of rain | Always shown | Shown only at 30% or higher | Same as compact |
 | | Gaps between parts | 7pt | 5pt | Same as compact |
-| `nowplaying` | Title | Cut at 220pt | Cut at 100pt | Hidden (artwork only; BPM only on macOS 27.3 or later; the whole item is hidden with `SWIFTBAR_CARDS_LIVE_ACTIVITY=app` while there is a track) |
+| `nowplaying` | Title | Cut at 220pt | Cut at 100pt | Hidden (artwork only; BPM only on macOS 27.3 or later; cut at 60pt instead with `SWIFTBAR_CARDS_LIVE_ACTIVITY=app`) |
 | | BPM (macOS 27.3 or later) | Shown when known | Hidden | Always shown (only the symbol when unknown) |
+
+When the `nowplaying` title does not fit, the parts in brackets, such as "(… Remix)" and "[Mixed]", are dropped first. If it still does not fit, the end is cut with "…".
 
 These stay the same in every layout:
 
