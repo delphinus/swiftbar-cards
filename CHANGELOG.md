@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.6](https://github.com/delphinus/swiftbar-cards/compare/v1.13.5...v1.13.6) (2026-12-27)
+
+
+### Bug Fixes
+
+* **nowplaying:** 狭いメニューバーでも再生中の曲名を残し、縮めるときは括弧の中から省く ([#86](https://github.com/delphinus/swiftbar-cards/issues/86)) ([19a0acd](https://github.com/delphinus/swiftbar-cards/commit/19a0acd6d31304d03654a7bd0fcd389b2c96e9e6))
+
 ## [1.13.5](https://github.com/delphinus/swiftbar-cards/compare/v1.13.4...v1.13.5) (2026-12-20)
 
 
