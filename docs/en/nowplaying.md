@@ -60,7 +60,7 @@ The image uses a made-up track from `samples/`: collapsed at the top, expanded a
 - Collapsed, it shows the artwork and the BPM.
 - Expanded, it is the same size as Music's and shows the artwork, title, artist, album, playback position, and previous/play-pause/next buttons, plus the BPM at the bottom left and a button that copies "Artist - Title" at the bottom right. Clicking around the title opens the track's page, like the card.
 - Unlike Music's, there is no waveform, and long titles do not scroll, because the contents of a Live Activity cannot be animated.
-- While there is a track, the `nowplaying` item in the menu bar shows only the title of the playing track, with no menu (clicking it opens Music). Only about three digits fit in the collapsed Live Activity, so the title stays in the SwiftBar item. While paused, or in the minimal layout, which has no room for the title, the item is not shown at all. When Music is not running or has no track, the item shows the play icon and its menu has Open Music, as with `on`.
+- While there is a track, the `nowplaying` item in the menu bar shows only the title of the playing track, with no menu (clicking it opens Music). Only about three digits fit in the collapsed Live Activity, so the title stays in the SwiftBar item. The title gets shorter when the menu bar is narrow, but stays visible even in the minimal layout while playing. While paused, the item is not shown at all. When Music is not running or has no track, the item shows the play icon and its menu has Open Music, as with `on`.
 
 To start using it:
 

@@ -16,12 +16,13 @@ struct NowPlayingImages {
 
     /// メニューバーの曲名を切る幅。メニューバーが狭いとき (MenuBarDensity) は詰め、
     /// 最小表示では曲名を出さない (アートワークだけ、ライブアクティビティが出ていれば
-    /// BPM だけにする)
+    /// BPM だけにする)。ただし自前のライブアクティビティを出しているとき (LiveActivity.mode
+    /// が app) は、曲名を出さないと項目ごと消えてしまうので、最小表示でも短く出す
     static func menuBarTitleWidth(_ level: MenuBarDensity.Level) -> CGFloat {
         switch level {
         case .full: 220
         case .compact: 100
-        case .minimal: 0
+        case .minimal: LiveActivity.mode == .app ? 60 : 0
         }
     }
     /// メニューバーのアートワークの大きさ
@@ -46,19 +47,34 @@ struct NowPlayingImages {
         }
     }
 
-    /// メニューバーの曲名。`menuBarTitleWidth` (220pt、メニューバーが狭いときは 100pt) を
-    /// 超える分は末尾を「…」にして切る。最小表示では空にする。
+    /// メニューバーの曲名。`menuBarTitleWidth` に収まればそのまま出す。収まらなければ、
+    /// まず括弧の中 (「(… Remix)」「[Mixed]」など) を省き、それでも超える分は末尾を「…」に
+    /// して切る。幅が 0 なら空にする。
     func menuBarTitle(_ level: MenuBarDensity.Level = MenuBarDensity.level("nowplaying")) -> String {
         let font = NSFont.menuBarFont(ofSize: 0)
-        let name = track.name
+        var name = track.name
         let maxWidth = Self.menuBarTitleWidth(level)
         guard maxWidth > 0 else { return "" }
+        guard textWidth(name, font: font) > maxWidth else { return name }
+        name = Self.withoutBrackets(name)
         guard textWidth(name, font: font) > maxWidth else { return name }
         var characters = Array(name)
         while !characters.isEmpty, textWidth(String(characters) + "…", font: font) > maxWidth {
             characters.removeLast()
         }
         return String(characters).trimmingCharacters(in: .whitespaces) + "…"
+    }
+
+    /// 曲名から括弧とその中を除いたもの。入れ子は内側から除く。閉じていない括弧は残す。
+    /// 全部が括弧の中なら、元の曲名を返す
+    static func withoutBrackets(_ name: String) -> String {
+        var result = name
+        while let range = result.range(of: #"\s*(\([^()]*\)|\[[^\[\]]*\]|（[^（）]*）|［[^［］]*］|【[^【】]*】)"#,
+                                       options: .regularExpression) {
+            result.removeSubrange(range)
+        }
+        result = result.trimmingCharacters(in: .whitespaces)
+        return result.isEmpty ? name : result
     }
 
     /// `level` で描いたときの、メニューバーの項目の幅 (アートワークか BPM と、曲名)。
@@ -85,8 +101,7 @@ struct NowPlayingImages {
     /// - 最小表示: 曲名を出さないので、いつも置く (値が分からなければ記号だけ)
     ///
     /// 自前のライブアクティビティを出しているとき (LiveActivity.mode が app) は、BPM は
-    /// ライブアクティビティの右側に出ているので置かない (最小表示では項目ごと出さない。
-    /// NowPlayingMenu)
+    /// ライブアクティビティの右側に出ているので置かない
     func menuBarBPM(_ level: MenuBarDensity.Level) -> String? {
         if LiveActivity.mode == .app { return nil }
         let value: String? = if let bpm {
