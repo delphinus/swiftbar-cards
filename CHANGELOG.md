@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.8](https://github.com/delphinus/swiftbar-cards/compare/v1.13.7...v1.13.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* **nowplaying:** 空きがあるときは長い曲名を括弧ごと出す ([#91](https://github.com/delphinus/swiftbar-cards/issues/91)) ([b6d98c0](https://github.com/delphinus/swiftbar-cards/commit/b6d98c0e8030ed0a707968abe1e6d4bc09fd6f09))
+
 ## [1.13.7](https://github.com/delphinus/swiftbar-cards/compare/v1.13.6...v1.13.7) (2026-12-28)
 
 
