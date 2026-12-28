@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.7](https://github.com/delphinus/swiftbar-cards/compare/v1.13.6...v1.13.7) (2026-12-28)
+
+
+### Bug Fixes
+
+* **nowplaying:** Music.app を終了すると起動し直すのを直す ([#88](https://github.com/delphinus/swiftbar-cards/issues/88)) ([7049632](https://github.com/delphinus/swiftbar-cards/commit/70496329f288d23e069e332bd329a6241c308805))
+
 ## [1.13.6](https://github.com/delphinus/swiftbar-cards/compare/v1.13.5...v1.13.6) (2026-12-27)
 
 
