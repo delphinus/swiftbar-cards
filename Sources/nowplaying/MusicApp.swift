@@ -10,14 +10,23 @@ enum MusicApp {
     static let bundleID = "com.apple.Music"
 
     static var isRunning: Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+        runningApplication != nil
     }
 
-    /// Music.app。起動していなければ nil。起動していないときに問い合わせると、
-    /// Music.app を起動してしまうため。
+    private static var runningApplication: NSRunningApplication? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first { !$0.isTerminated }
+    }
+
+    /// Music.app。起動していなければ nil。
+    ///
+    /// 宛先はアプリの ID ではなくプロセス番号で指定する。ID で指定すると、相手が動いて
+    /// いないときに macOS が Music.app を起動してしまう。動いているかを先に確かめても、
+    /// 終了しかけのあいだは「動いている」に見えるので防げない (終了するときにも再生状態の
+    /// 通知が来て問い合わせるため、終了したそばから起動し直していた)。プロセス番号なら、
+    /// 相手がもういなければ問い合わせが失敗するだけで済む。
     private static var music: MusicApplication? {
-        guard isRunning else { return nil }
-        return SBApplication(bundleIdentifier: bundleID)
+        guard let app = runningApplication else { return nil }
+        return SBApplication(processIdentifier: app.processIdentifier)
     }
 
     /// 状態と曲の情報を問い合わせる
