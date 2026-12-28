@@ -17,10 +17,13 @@ struct NowPlayingImages {
     /// メニューバーの曲名を切る幅。メニューバーが狭いとき (MenuBarDensity) は詰め、
     /// 最小表示では曲名を出さない (アートワークだけ、ライブアクティビティが出ていれば
     /// BPM だけにする)。ただし自前のライブアクティビティを出しているとき (LiveActivity.mode
-    /// が app) は、曲名を出さないと項目ごと消えてしまうので、最小表示でも短く出す
+    /// が app) は、曲名を出さないと項目ごと消えてしまうので、最小表示でも短く出す。
+    ///
+    /// 通常表示の幅は、外部のディスプレイがあれば広げる。ノッチの右に並べる内蔵の
+    /// ディスプレイだけのときに広げると、曲名がすぐに溢れて縮小表示まで縮んでしまう
     static func menuBarTitleWidth(_ level: MenuBarDensity.Level) -> CGFloat {
         switch level {
-        case .full: 220
+        case .full: MenuBarDensity.hasExternalDisplay() ? 400 : 220
         case .compact: 100
         case .minimal: LiveActivity.mode == .app ? 60 : 0
         }
@@ -48,15 +51,19 @@ struct NowPlayingImages {
     }
 
     /// メニューバーの曲名。`menuBarTitleWidth` に収まればそのまま出す。収まらなければ、
-    /// まず括弧の中 (「(… Remix)」「[Mixed]」など) を省き、それでも超える分は末尾を「…」に
-    /// して切る。幅が 0 なら空にする。
+    /// まず括弧の中 (「(… Remix)」「[Mixed]」など) を、収まるまで後ろから 1 つずつ省く。
+    /// それでも超える分は末尾を「…」にして切る。幅が 0 なら空にする。
     func menuBarTitle(_ level: MenuBarDensity.Level = MenuBarDensity.level("nowplaying")) -> String {
+        menuBarTitle(maxWidth: Self.menuBarTitleWidth(level))
+    }
+
+    func menuBarTitle(maxWidth: CGFloat) -> String {
         let font = NSFont.menuBarFont(ofSize: 0)
         var name = track.name
-        let maxWidth = Self.menuBarTitleWidth(level)
         guard maxWidth > 0 else { return "" }
-        guard textWidth(name, font: font) > maxWidth else { return name }
-        name = Self.withoutBrackets(name)
+        while textWidth(name, font: font) > maxWidth, let shorter = Self.withoutLastBracket(name) {
+            name = shorter
+        }
         guard textWidth(name, font: font) > maxWidth else { return name }
         var characters = Array(name)
         while !characters.isEmpty, textWidth(String(characters) + "…", font: font) > maxWidth {
@@ -65,16 +72,13 @@ struct NowPlayingImages {
         return String(characters).trimmingCharacters(in: .whitespaces) + "…"
     }
 
-    /// 曲名から括弧とその中を除いたもの。入れ子は内側から除く。閉じていない括弧は残す。
-    /// 全部が括弧の中なら、元の曲名を返す
-    static func withoutBrackets(_ name: String) -> String {
-        var result = name
-        while let range = result.range(of: #"\s*(\([^()]*\)|\[[^\[\]]*\]|（[^（）]*）|［[^［］]*］|【[^【】]*】)"#,
-                                       options: .regularExpression) {
-            result.removeSubrange(range)
-        }
-        result = result.trimmingCharacters(in: .whitespaces)
-        return result.isEmpty ? name : result
+    /// 曲名から、いちばん後ろの括弧とその中を除いたもの。入れ子は内側から除く。閉じていない
+    /// 括弧は残す。除ける括弧が無いか、除くと何も残らないなら nil
+    static func withoutLastBracket(_ name: String) -> String? {
+        let pattern = #/\s*(?:\([^()]*\)|\[[^\[\]]*\]|（[^（）]*）|［[^［］]*］|【[^【】]*】)/#
+        guard let last = name.matches(of: pattern).last else { return nil }
+        let result = name.replacingCharacters(in: last.range, with: "").trimmingCharacters(in: .whitespaces)
+        return result.isEmpty ? nil : result
     }
 
     /// `level` で描いたときの、メニューバーの項目の幅 (アートワークか BPM と、曲名)。
