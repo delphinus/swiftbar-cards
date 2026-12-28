@@ -186,7 +186,7 @@ public enum MenuBarDensity {
     // MARK: - ディスプレイの構成
 
     /// 内蔵でないディスプレイが動いているか。調べられなければ true (縮めない)
-    private static func hasExternalDisplay() -> Bool {
+    public static func hasExternalDisplay() -> Bool {
         var count: UInt32 = 0
         guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return true }
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))

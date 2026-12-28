@@ -13,17 +13,25 @@ func title(_ name: String, _ level: MenuBarDensity.Level) -> String {
     return NowPlayingImages(track: track, artwork: nil).menuBarTitle(level)
 }
 
-// 括弧を除く
+// 後ろの括弧から 1 つずつ除く
 for (name, want) in [
-    ("Sample Song (Someone Remix) [Mixed]", "Sample Song"),
-    ("Sample (feat. A (B)) Song", "Sample Song"),
+    ("Sample Song (Someone Remix) [Mixed]", "Sample Song (Someone Remix)"),
+    ("Sample Song (Someone Remix)", "Sample Song"),
+    ("Sample (feat. A (B)) Song", "Sample (feat. A) Song"),
     ("(Intro) Sample", "Sample"),
-    ("サンプル（リミックス）【限定】", "サンプル"),
-    ("(Untitled)", "(Untitled)"),
-    ("Sample (unclosed", "Sample (unclosed"),
-    ("Sample", "Sample"),
-] {
-    check("withoutBrackets(\(name))", NowPlayingImages.withoutBrackets(name), want)
+    ("サンプル（リミックス）【限定】", "サンプル（リミックス）"),
+    ("(Untitled)", nil),
+    ("Sample (unclosed", nil),
+    ("Sample", nil),
+] as [(String, String?)] {
+    check("withoutLastBracket(\(name))", NowPlayingImages.withoutLastBracket(name), want)
+}
+
+// 収まるところまでだけ省く (通常表示の幅はディスプレイの構成で変わるので、幅を決めて試す)
+let mixed = "Sample Song (Someone Else Remix) [Mixed]"
+for (width, want) in [(400, mixed), (220, "Sample Song (Someone Else Remix)"), (100, "Sample Song"), (0, "")] as [(CGFloat, String)] {
+    let track = Track(state: .playing, id: "unit", name: mixed, artist: "", album: "", position: nil, duration: nil)
+    check("幅 \(width)", NowPlayingImages(track: track, artwork: nil).menuBarTitle(maxWidth: width), want)
 }
 
 // 収まるなら省かず、収まらなければ括弧の中から省き、それでも長ければ切る
