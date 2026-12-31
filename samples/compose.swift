@@ -69,9 +69,9 @@ let border = dark ? NSColor(white: 1, alpha: 0.12) : NSColor(white: 0, alpha: 0.
 let rule = dark ? NSColor(white: 1, alpha: 0.14) : NSColor(white: 0, alpha: 0.1)
 
 let margin: CGFloat = 24, barH: CGFloat = 26, popPad: CGFloat = 14, rowH: CGFloat = 24
-// SwiftBar (macOS 26) は画像の項目の後ろに空白を足すので、画像の右に約 10pt 空く
+// SwiftBar (macOS 26) は画像の項目の後ろに空白を足すので、画像の右に約 3pt 空く
 // (カードの画像は、その分の透明な幅を左に持っている。PNGImage.cardLeadingSpace)
-let imageTrailing: CGFloat = 10
+let imageTrailing: CGFloat = 3
 let popW = cardSize.width + imageTrailing + popPad * 2
 let contentW = popW - popPad * 2
 let sepH: CGFloat = 11

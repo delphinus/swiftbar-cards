@@ -60,21 +60,19 @@ public struct PNGImage {
     public static let cardInset: CGFloat = 8
     public static let cardCornerRadius: CGFloat = 8
 
-    /// カードの地の左に足す透明な幅。macOS 26 の SwiftBar は、画像の後ろに空白を 2 つ
-    /// 足してから項目の文字を並べる (SwiftBar の MenuBarItem.swift の menuTitle)。カードの
-    /// 行は文字が空なので空白だけが残り、地とメニューの縁の間が左 15pt・右 25pt になって
-    /// いた (メニューを開いて撮った画像で測った)。左に差の 10pt を足してそろえる。
+    /// カードの地の左に足す透明な幅。macOS 26 の SwiftBar は画像を項目の文字の中に置き、
+    /// 後ろに空白を足すので、地とメニューの縁の間が右のほうが 3pt 広い (空白を縮めたあとの
+    /// 値。`SwiftBar.imageLine` に書いた)。左に同じだけ足してそろえる。
     /// macOS 15 までの SwiftBar は画像を NSMenuItem.image に入れるので、足さない。
     public static var cardLeadingSpace: CGFloat {
-        if #available(macOS 26, *) { return 10 }
+        if #available(macOS 26, *) { return 3 }
         return 0
     }
 
     /// メニューにサブメニューの項目があるときに、カードの左に足す透明な幅。macOS は
     /// サブメニューの矢印の欄をメニューのすべての行の右に取るので、カードの地の右が
-    /// 31pt 広くなる (macOS 26 で、メニューを開いて撮った画像で測った。地とメニューの
-    /// 縁の間が左 26pt・右 57pt だった)。左に同じだけ足してそろえる。メニューも同じ
-    /// だけ広がる。macOS 15 までは測っていないので、足さない。
+    /// 31pt 広くなる (macOS 26 で、メニューを開いて撮った画像で測った)。左に同じだけ足して
+    /// そろえる。メニューも同じだけ広がる。macOS 15 までは測っていないので、足さない。
     public static var submenuArrowSpace: CGFloat {
         if #available(macOS 26, *) { return 31 }
         return 0
