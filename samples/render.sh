@@ -70,7 +70,7 @@ for l in ja en; do
 		HOME=$work/home XDG_CONFIG_HOME=$work/home/.config SWIFTBAR_CARDS_APPEARANCE=$appearance \
 			"$repo/plugins/weather.sh" --once >"$o"
 		# カードはメニューバーの次の画像だけの行。警報・注意報が出ているとその上に行が入る
-		awk 'NR > 1 && /^ \| image=/ { print; exit }' "$o" | sed -nE 's/.*image=([^ ]+).*/\1/p' | base64 -d >"$work/$l/weather/card-$appearance.png"
+		awk 'NR > 1 && /^[^|]* \| image=/ { print; exit }' "$o" | sed -nE 's/.*image=([^ ]+).*/\1/p' | base64 -d >"$work/$l/weather/card-$appearance.png"
 		i=1
 		[[ $appearance == dark ]] && i=2
 		sed -n 1p "$o" | sed -nE 's/.*image=([^ ]+).*/\1/p' | cut -d, -f$i | base64 -d >"$work/$l/weather/menubar-$appearance.png"
@@ -80,7 +80,7 @@ for l in ja en; do
 		o=$work/$l/weather/radar-$appearance.txt
 		HOME=$work/home XDG_CONFIG_HOME=$work/home/.config SWIFTBAR_CARDS_APPEARANCE=$appearance \
 			SWIFTBAR_CARDS_LOCATION=$radar_location "$repo/plugins/weather.sh" --once >"$o"
-		grep -m1 '^-- | image=' "$o" | sed -nE 's/.*image=([^ ]+).*/\1/p' | base64 -d >"$out/$l/weather-radar-$appearance.png"
+		grep -m1 '^--[^|]* | image=' "$o" | sed -nE 's/.*image=([^ ]+).*/\1/p' | base64 -d >"$out/$l/weather-radar-$appearance.png"
 	done
 	# 地点の項目 (選んでいる地点は塗りつぶしたピン)。compose の項目の形にする。添えた天気の
 	# アイコン (:symbol:) の色を compose が読めるよう、sfcolor を含む行のまま渡す

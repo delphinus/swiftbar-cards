@@ -5,16 +5,22 @@ import AppKit
 public enum SwiftBar {
     /// 画像だけの行。動作を付けない (無効な項目になる) ので、マウスを載せても選択の色で
     /// 塗られない。画像は無効な項目でも薄くならない。
+    ///
+    /// macOS 26 の SwiftBar は、画像の後ろに空白を 2 つ、項目の文字と同じフォントで足す
+    /// (MenuBarItem.swift の menuTitle)。文字が空だとメニューの標準の大きさになり、カードの
+    /// 右が 7pt 余計に空く。幅の無い文字 (U+2060) を 1pt で置いて、空白も 1pt にする。
+    /// U+200B は SwiftBar が前後の空白として取り除くので使えない。
     public static func imageLine(_ image: PNGImage) -> String {
-        " | image=\(image.base64) \(sizeParameters(image.size))"
+        let parameters = "image=\(image.base64) \(sizeParameters(image.size))"
+        if #available(macOS 26, *) { return "\u{2060} | \(parameters) size=1" }
+        return " | \(parameters)"
     }
 
     /// `imageLine` で書いた行の画像の左に、透明な幅 `space` を足す。`imageLine` の形で
     /// ない行はそのまま返す。
     public static func imageLine(_ line: String, addingLeadingSpace space: CGFloat) -> String {
         let prefix = " | image="
-        guard space > 0, line.hasPrefix(prefix) else { return line }
-        let start = line.index(line.startIndex, offsetBy: prefix.count)
+        guard space > 0, let start = line.range(of: prefix)?.upperBound else { return line }
         guard let end = line[start...].firstIndex(of: " "),
               let data = Data(base64Encoded: String(line[start..<end])),
               let width = parameter("width", in: line), let height = parameter("height", in: line)

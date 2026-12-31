@@ -58,10 +58,10 @@ save_image() { # <出力のファイル> <行番号> <名前>
 	b64=$(sed -n "$2p" "$1" | sed -nE 's/.*image=([^ ,]+).*/\1/p')
 	[[ -n $b64 ]] && base64 -d <<<"$b64" >"$out/$3.png" 2>/dev/null && grep -q '^PNG image' <<<"$(file -b "$out/$3.png")"
 }
-# weather のカードの行番号。カードはメニューバーの次の画像だけの行 (" | image=...")。
+# weather のカードの行番号。カードはメニューバーの次の画像だけの行 ("<幅の無い文字> | image=...")。
 # 警報・注意報が出ているとその上に行が入るので、行番号は決め打ちしない
 card_line() { # <出力のファイル>
-	awk 'NR > 1 && /^ \| image=/ { print NR; exit }' "$1"
+	awk 'NR > 1 && /^[^|]* \| image=/ { print NR; exit }' "$1"
 }
 
 echo "# shellcheck"
@@ -224,7 +224,7 @@ done
 for appearance in light dark; do
 	name=default-$appearance
 	if grep -qE '^雨雲の動き   .* \| sfimage=[a-z.]+ href=https://www\.jma\.go\.jp/bosai/nowc/' "$work/weather-$name.txt" &&
-		save_image "$work/weather-$name.txt" "$(grep -n -m1 '^-- | image=' "$work/weather-$name.txt" | cut -d: -f1)" "weather-radar-$appearance"; then
+		save_image "$work/weather-$name.txt" "$(grep -n -m1 '^--[^|]* | image=' "$work/weather-$name.txt" | cut -d: -f1)" "weather-radar-$appearance"; then
 		ok "weather 雨雲の動き $appearance"
 	else
 		grep -v ' image=' "$work/weather-$name.txt"
