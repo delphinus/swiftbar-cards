@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.9](https://github.com/delphinus/swiftbar-cards/compare/v1.13.8...v1.13.9) (2026-12-31)
+
+
+### Bug Fixes
+
+* カードの左右の空白を 7pt ずつ狭める ([#93](https://github.com/delphinus/swiftbar-cards/issues/93)) ([68611f4](https://github.com/delphinus/swiftbar-cards/commit/68611f4e9cb5217f82a94cff52ac23976390ba28))
+
 ## [1.13.8](https://github.com/delphinus/swiftbar-cards/compare/v1.13.7...v1.13.8) (2026-12-28)
 
 
